@@ -78,6 +78,28 @@
     enhance();
   });
   document.body.appendChild(tg);
+  /* Clique fora do menu aberto fecha o menu (computador e celular).
+     Cliques no próprio menu, nos botões de abrir/fechar, na alça de largura
+     e em janelas (modais) não contam. */
+  document.addEventListener(
+    'click',
+    function (ev) {
+      var sidebar = document.querySelector('.sidebar');
+      if (!sidebar || !ev.target.closest) return;
+      if (ev.target.closest('.sidebar, #menu-toggle, .mobilemenu, .sidebar-resizer, #modal')) return;
+      if (window.innerWidth <= 720) {
+        sidebar.classList.remove('open');
+        return;
+      }
+      if (document.body.classList.contains('menu-collapsed')) return;
+      document.body.classList.add('menu-collapsed');
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch (e) {}
+      enhance();
+    },
+    true
+  );
   var t;
   new MutationObserver(function () {
     clearTimeout(t);
