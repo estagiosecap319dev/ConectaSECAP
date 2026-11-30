@@ -232,8 +232,12 @@ function semanticFieldFits(p, f, semantic) {
     return f.type === 'date' || (filled.length > 0 && filled.some((v) => spreadsheetDate(v)));
   // Situação: a coluna precisa trazer situações de obra (Planejamento, Execução, Concluído...),
   // e não, por exemplo, "Contratado" ou "Não se aplica".
-  if (semantic === 'status' && filled.length && typeof canonicalStatus === 'function') {
-    const known = filled.filter((v) => workSituationNames.includes(canonicalStatus(v))).length;
+  // As obras chegam antes de status-presentation.js (canonicalStatus): nesse intervalo a conferência
+  // usa recognizedWorkStatus (import-semantics.js, já carregado), senão "SITUAÇÃO" com "Não se aplica"
+  // e "Contratado" passava no lugar de "Status do Projeto".
+  if (semantic === 'status' && filled.length) {
+    const situation = (v) => typeof canonicalStatus === 'function' ? canonicalStatus(v) : recognizedWorkStatus(v);
+    const known = filled.filter((v) => workSituationNames.includes(situation(v))).length;
     if (known / filled.length < 0.3) return false;
   }
   return !['number', 'currency', 'date'].includes(f.type);
@@ -250,7 +254,8 @@ function inferSemanticField(p, semantic) {
     found = p.fields.find((f) => rule.test(importHeaderKey(f.name)) && semanticFieldFits(p, f, semantic));
     if (found) break;
   }
-  cache[semantic] = found?.id || '';
+  // Escolha feita antes de canonicalStatus existir é provisória: não fica no cache.
+  if (semantic !== 'status' || typeof canonicalStatus === 'function') cache[semantic] = found?.id || '';
   return found;
 }
 function biField(p, semantic) {
