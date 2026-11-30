@@ -471,9 +471,18 @@ header .avatar {
   #menu-toggle:hover span {
     background: var(--gyn-yellow);
   }
-  /* menu recolhido: o botão fica sobre o cabeçalho azul */
+  /* menu recolhido: o botão fica sobre o cabeçalho azul; com fundo azul próprio,
+     continua visível quando a página rola e ele passa por cima do conteúdo claro */
   body.menu-collapsed #menu-toggle {
-    top: calc(var(--gyn-faixa) + 20px);
+    top: calc(var(--gyn-faixa) + 14px);
+    z-index: 70;
+    background: var(--gyn-navy);
+    border-color: var(--gyn-navy);
+    box-shadow: 0 2px 8px rgba(0, 47, 71, 0.25);
+  }
+  body.menu-collapsed #menu-toggle:hover {
+    background: var(--gyn-navy);
+    border-color: var(--gyn-yellow);
   }
 }
 
