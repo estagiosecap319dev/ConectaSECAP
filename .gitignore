@@ -11,3 +11,6 @@ __pycache__/
 /LEIA-ME-*.md
 /LEIA-PRIMEIRO-ATUALIZACAO.txt
 /AVALIACAO-PORTAL.md
+
+# Backups do banco local (contêm dados e contas)
+/backups/
