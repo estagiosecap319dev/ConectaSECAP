@@ -1,0 +1,235 @@
+/* Ajustes para celular (telas até 720px).
+   Carregado por último no index.html: corrige o que ainda estourava a largura da tela
+   e organiza cabeçalho, ações, calendário, tabelas e janelas para uso com o dedo. */
+
+@media (max-width: 720px) {
+  /* Nada pode alargar a página além da tela; quem precisa de mais espaço rola por dentro. */
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .shell,
+  .main,
+  .content {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .stripe {
+    max-width: 100%;
+  }
+
+  /* ---------- Cabeçalho ---------- */
+  .main > header {
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .main > header .crumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .main > header .crumb > b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .main > header .headright {
+    flex: 0 0 auto;
+    gap: 6px;
+    min-width: 0;
+  }
+  /* "Painel do sistema" vira só o ícone. */
+  .main > header .system-button {
+    font-size: 0 !important;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 !important;
+    display: grid;
+    place-items: center;
+  }
+  .main > header .system-button svg {
+    margin: 0 !important;
+  }
+  .main > header .version,
+  .main > header .header-sep {
+    display: none !important;
+  }
+
+  /* ---------- Menu lateral (gaveta) ---------- */
+  .sidebar {
+    height: calc(100dvh - 10px) !important;
+    max-height: calc(100dvh - 10px);
+    overscroll-behavior: contain;
+  }
+  .sidebar.open {
+    box-shadow: 0 0 0 100vmax rgba(0, 25, 40, 0.45);
+  }
+  .sidebar-resizer {
+    display: none !important;
+  }
+
+  /* ---------- Cabeçalho das páginas e grupos de botões ---------- */
+  .pagehead {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 14px;
+  }
+  .pagehead > div:first-child {
+    min-width: 0;
+  }
+  .actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .pagehead > .actions:empty {
+    display: none;
+  }
+  .pagehead > .actions > .btn,
+  .pagehead > .actions > button,
+  .pagehead > .actions > select {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  /* Barra "Contêineres desta aba". */
+  .page-layout-toolbar {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .page-layout-toolbar > .actions {
+    flex-shrink: 1;
+    margin-left: 0 !important;
+  }
+  .page-layout-toolbar > .actions > * {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Cabeçalhos de painel com título + botões. */
+  .panelhead {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .panelhead > .actions {
+    width: 100%;
+  }
+  .panelhead > .actions > .btn {
+    flex: 1 1 0;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  /* Filtros e campos ocupam a largura toda. */
+  .filters {
+    flex-wrap: wrap;
+  }
+  .filters > *,
+  .filters select,
+  .filters .search {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .filters > select {
+    flex: 1 1 140px;
+  }
+  .kanban-responsible-filter {
+    flex: 1 1 100%;
+    height: auto !important;
+  }
+  .kanban-responsible-filter > select {
+    flex: 0 0 auto;
+  }
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+
+  /* ---------- Tabelas: rolam de lado dentro do próprio quadro ---------- */
+  .tablewrap,
+  .balanced-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ---------- Acompanhamento: etapas deslizam de lado e param alinhadas ---------- */
+  .board {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .board > .column {
+    scroll-snap-align: start;
+  }
+
+  /* ---------- Calendário: 7 colunas sempre cabem na tela ---------- */
+  .calgrid {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+  }
+  .calgrid > .weekday {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    font-size: 10px !important;
+    text-align: center;
+  }
+  .calgrid > .day {
+    min-width: 0;
+    min-height: 58px !important;
+    padding: 4px 3px !important;
+    overflow: hidden;
+  }
+  .calgrid > .day > small {
+    display: none;
+  }
+  .calgrid > .day > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9px;
+  }
+  .calgrid > .day > b {
+    font-size: 12px;
+  }
+
+  /* ---------- Janelas (modais) ocupam a tela ---------- */
+  #modal .modal,
+  #modal [class*='modal'] > .card,
+  #modal .dialog {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+  }
+  #modal .modal .actions,
+  #modal .dialog .actions {
+    flex-wrap: wrap;
+  }
+
+  /* Botão "voltar ao topo" dentro da tela. */
+  #back-to-top {
+    right: 14px !important;
+    left: auto !important;
+  }
+  /* ...e escondido enquanto uma janela está aberta, para não cobrir os botões dela. */
+  body:has(#modal > .overlay) #back-to-top {
+    display: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .main > header .headright {
+    gap: 4px;
+  }
+}
