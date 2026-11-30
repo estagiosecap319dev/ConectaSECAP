@@ -297,15 +297,30 @@ function notify(s, type = '') {
         String(s)
       ));
 
-  el.textContent = s;
+  const duration = 3800;
+  const icon = isError
+    ? '<path d="M12 7v6"/><path d="M12 16.5v.5"/>'
+    : '<path d="M7.5 12.5l3 3 6-6.5"/>';
+
+  // Ícone com anel que vai se esvaziando durante o tempo em que o aviso fica na tela
+  el.innerHTML =
+    '<span class="toast-icon" aria-hidden="true">' +
+    '<svg class="toast-ring" viewBox="0 0 36 36">' +
+    '<circle class="toast-ring-track" cx="18" cy="18" r="16" />' +
+    '<circle class="toast-ring-progress" cx="18" cy="18" r="16" pathLength="100" />' +
+    '</svg>' +
+    '<svg class="toast-glyph" viewBox="0 0 24 24">' + icon + '</svg>' +
+    '</span><span class="toast-msg"></span>';
+  el.querySelector('.toast-msg').textContent = s;
+  el.style.setProperty('--toast-duration', duration + 'ms');
   el.classList.remove('toast-success', 'toast-error');
   el.classList.add(isError ? 'toast-error' : 'toast-success');
-  el.style.display = 'block';
+  el.style.display = 'flex';
 
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.style.display = 'none';
-  }, 3800);
+  }, duration);
 }
 
 const navs = [
