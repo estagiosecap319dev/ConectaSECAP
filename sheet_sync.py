@@ -319,6 +319,14 @@ class GoogleSheets:
         meta = self._call('GET', '', {'fields': 'sheets(properties(title))'})
         return [s['properties']['title'] for s in meta.get('sheets', [])]
 
+    def title_for_gid(self, gid):
+        """Nome da aba cujo sheetId é o gid do link (…/edit#gid=123). None se não existir."""
+        meta = self._call('GET', '', {'fields': 'sheets(properties(sheetId,title))'})
+        for s in meta.get('sheets', []):
+            if str(s['properties'].get('sheetId')) == str(gid):
+                return s['properties']['title']
+        return None
+
     def read(self, ranges, render):
         memo_key = (tuple(ranges), render)
         memo = self.__dict__.setdefault('_memo', {})
@@ -497,6 +505,24 @@ def match_field(header, fields):
     return None
 
 
+def tab_for(cfg, sheets):
+    """Aba a sincronizar: a fixada em "aba"; senão a do gid do link conectado (a aba que estava
+    aberta ao copiar o link); senão None (detecção automática). Sem isso, uma cópia da aba com uma
+    coluna reconhecida a mais era escolhida no lugar da aba do link."""
+    if cfg.get('aba'):
+        return cfg['aba']
+    gid = cfg.get('gid')
+    if not gid:
+        return None
+    memo = sheets.__dict__.setdefault('_gid_title', {})
+    if gid not in memo:
+        memo[gid] = sheets.title_for_gid(gid)
+    if not memo[gid]:
+        raise SyncError(f'A aba do link conectado (gid={gid}) não existe mais na planilha: '
+                        'reconecte o projeto com o link da aba certa.')
+    return memo[gid]
+
+
 def detect_layout(sheets, fields, wanted_title, id_field):
     """Escolhe a aba e a linha de cabeçalho com mais colunas reconhecidas."""
     titles = [wanted_title] if wanted_title else sheets.sheet_titles()
@@ -541,7 +567,7 @@ class Cycle:
         if id_field not in ftype:
             raise SyncError(f'O projeto não tem o campo de ID "{id_field}".')
 
-        title, header_row, mapping = detect_layout(self.sheets, fields, cfg.get('aba'), id_field)
+        title, header_row, mapping = detect_layout(self.sheets, fields, tab_for(cfg, self.sheets), id_field)
         self.report['aba'] = title
         values = self.sheets.read([f"'{title}'"], 'UNFORMATTED_VALUE')[0]
         formulas = self.sheets.read([f"'{title}'"], 'FORMULA')[0]
@@ -734,7 +760,7 @@ def quick_check(cfg, cycle):
     Portal: hash calculado no próprio banco (32 caracteres em vez de baixar todas as obras).
     Sem aba fixa (planilhas conectadas pelo portal), o resumo da planilha cobre todas as abas.
     Devolve None quando o banco ainda não tem a função de resumo."""
-    title = str(cfg.get('aba') or '').strip()
+    title = tab_for(cfg, cycle.sheets) or ''
     try:
         db = cycle.portal.rpc('secap_sheet_sync_fingerprint',
                               {'p_key': state_key(cfg), 'p_project': cfg['projeto_id']}) or {}
@@ -776,6 +802,8 @@ def project_configs(base, portal):
         cfg = dict(base)
         cfg.update(planilha_id=str(link['planilhaId']), projeto_id=str(p.get('id')), aba=str(link.get('aba') or ''),
                    campo_id=str(link['campoId']), primeira_sincronia='portal', _nome=p.get('name') or '')
+        gid = re.search(r'[#?&]gid=(\d+)', str(link.get('url') or ''))
+        cfg['gid'] = gid.group(1) if gid else ''
         out.append(cfg)
     return out
 
