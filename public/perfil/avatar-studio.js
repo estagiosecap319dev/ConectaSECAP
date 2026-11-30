@@ -70,7 +70,7 @@ async function openAvatarStyle(style) {
   avatarVariantPage = 0;
   renderAvatarStudio(true);
   try {
-    const response = await fetch('avatar-options/' + style + '.json');
+    const response = await fetch('assets/avatar-options/' + style + '.json');
     if (!response.ok) throw Error();
     const meta = await response.json();
     if (

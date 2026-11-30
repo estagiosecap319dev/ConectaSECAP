@@ -6,7 +6,7 @@
 --
 -- Sempre que uma obra é gravada (portal, sincronia com a planilha ou importação), o gatilho abaixo
 -- aplica as fórmulas do projeto e grava os resultados. A mesma conta é feita no navegador
--- (public/finance-formulas.js) só para mostrar o resultado enquanto se digita.
+-- (public/projetos/finance-formulas.js) só para mostrar o resultado enquanto se digita.
 --
 -- Regras iguais às da planilha (Google Sheets):
 --   SOMA ignora texto e vazio; numa conta, vazio vale 0 e texto dá erro; erro (inclusive divisão

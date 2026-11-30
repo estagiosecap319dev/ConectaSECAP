@@ -64,7 +64,7 @@ STANDARD_COLUMNS = {'nome', 'status', 'valor', 'executado', 'prazo', 'responsave
 DATE_COLUMNS = {'prazo'}
 NUMERIC_TYPES = {'currency', 'number'}
 
-# Mesmos apelidos usados pela importação do portal (public/app.js).
+# Mesmos apelidos usados pela importação do portal (public/base/app.js).
 SYS_ALIASES = {
     'nome': ['nomedaobra', 'nomedoprojeto', 'obra', 'titulo', 'empreendimento', 'descricao', 'denominacao'],
     'status': ['status', 'situacao', 'posicao', 'fase'],

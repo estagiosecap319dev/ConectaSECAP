@@ -1,42 +1,42 @@
 const APP_SCRIPTS = [
-  'server-client.js',
+  'base/server-client.js',
   'vendor/echarts.min.js',
   'vendor/xlsx.full.min.js',
-  'import-semantics.js',
-  'bi-presentation.js',
-  'app.js',
-  'upgrade.js',
-  'templates.js',
-  'visual-builder.js',
-  'topic-builder.js',
-  'operational.js',
-  'container-builder.js',
-  'container-models.js',
-  'workflow-update.js',
-  'avatar-studio.js',
-  'status-presentation.js',
-  'executive-models.js',
-  'executive-overview.js',
-  'overview-review.js',
-  'dashboard-v2.js',
-  'records-cards.js',
-  'search-suggest.js',
-  'field-rename.js',
-  'portal.js',
-  'weekly-log.js',
-  'weekly-notify.js',
-  'admin-notifications.js',
-  'report-export.js',
-  'work-responsibility.js',
-  'project-work-selection.js',
-  'project-permission-review.js',
-  'work-responsible-monitor.js',
-  'saving-indicator.js',
-  'sidebar-resize.js',
-  'record-field-search.js',
-  'weekly-summary.js',
-  'finance-formulas.js',
-  'record-discard.js',
+  'base/import-semantics.js',
+  'bi/bi-presentation.js',
+  'base/app.js',
+  'base/upgrade.js',
+  'projetos/templates.js',
+  'bi/visual-builder.js',
+  'bi/topic-builder.js',
+  'base/operational.js',
+  'bi/container-builder.js',
+  'bi/container-models.js',
+  'acompanhamento/workflow-update.js',
+  'perfil/avatar-studio.js',
+  'visao-geral/status-presentation.js',
+  'visao-geral/executive-models.js',
+  'visao-geral/executive-overview.js',
+  'visao-geral/overview-review.js',
+  'visao-geral/dashboard-v2.js',
+  'obras/records-cards.js',
+  'componentes/search-suggest.js',
+  'obras/field-rename.js',
+  'base/portal.js',
+  'relatorios/weekly-log.js',
+  'relatorios/weekly-notify.js',
+  'componentes/admin-notifications.js',
+  'relatorios/report-export.js',
+  'acompanhamento/work-responsibility.js',
+  'acessos/project-work-selection.js',
+  'acessos/project-permission-review.js',
+  'acompanhamento/work-responsible-monitor.js',
+  'componentes/saving-indicator.js',
+  'componentes/sidebar-resize.js',
+  'obras/record-field-search.js',
+  'relatorios/weekly-summary.js',
+  'projetos/finance-formulas.js',
+  'obras/record-discard.js',
 ];
 
 function showBootError(message) {
@@ -69,7 +69,7 @@ function cloudConfig() {
   const anonKey = String(cfg.anonKey || '').trim();
   if (!url && !anonKey) return null;
   if (!url || !anonKey) {
-    throw new Error('Preencha a URL e a chave anon do Supabase em public/supabase-config.js.');
+    throw new Error('Preencha a URL e a chave anon do Supabase em public/base/supabase-config.js.');
   }
   let parsed;
   try {
@@ -1155,7 +1155,7 @@ async function boot() {
       await bootCloud(config);
     } else {
       throw new Error(
-        'Configuração do Supabase não encontrada em public/supabase-config.js. Inicie o Supabase CLI local (supabase start).'
+        'Configuração do Supabase não encontrada em public/base/supabase-config.js. Inicie o Supabase CLI local (supabase start).'
       );
     }
     loadingStep('Preparando painéis e indicadores…', 82);
