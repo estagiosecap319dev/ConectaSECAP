@@ -37,11 +37,3 @@ Caminhos de imagens e `fetch` são relativos ao `index.html`, não ao script.
 | `assets/` | Imagens e dados estáticos | `img/` (logos e favicon), `avatar-options/` (estilos DiceBear) |
 | `vendor/` | Bibliotecas de terceiros (não editar) | `echarts.min.js`, `xlsx.full.min.js` |
 
-## Arquivos que hoje não são carregados pelo portal
-
-Nenhuma parte do sistema referencia estes arquivos. Ficaram nas pastas da sua área
-até alguém decidir se devem ser apagados:
-
-- `base/modernization-cloud.js` e `estilos/modernization.css` (solicitações de modernização)
-- `projetos/template-fields.json` (cópia em JSON do catálogo de campos de `templates.js`)
-- `codigo_public.txt` (arquivo vazio)
