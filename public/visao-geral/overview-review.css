@@ -36,3 +36,4 @@
 @media(max-width:650px){.overview-finance-grid.ofin-three{grid-template-columns:minmax(0,1fr)}}
 /* Critérios de conferência e Configurar financeiro: seções completas, sem rolagem interna (rola só o modal). */
 #overviewReviewForm .simple-values,#overviewFinanceForm .simple-values{max-height:none;overflow:visible}
+.overview-status-chart{width:100%;min-height:260px}

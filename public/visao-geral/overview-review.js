@@ -430,7 +430,30 @@ function overviewStatusPanel(all) {
   // Status do quadro de Acompanhamento: uma etapa acrescentada lá também aparece aqui (mesmo com 0 obras).
   if(typeof workflowSettings==='function')for(const b of workflowSettings().boards||[])for(const stage of b.stages||[]){const name=typeof workStageStatus==='function'?workStageStatus(stage):canonicalStatus(stage);if(name&&name!=='Ainda não definido'&&!counts.has(name))counts.set(name,0);}
   const values=[...counts].sort((a,b)=>b[1]-a[1]),max=Math.max(1,...values.map(x=>x[1]));
-  return `<section class="panel balanced-status overview-status-panel"><div class="panelhead"><div><h2>Situação das obras</h2><small>Quantidade por situação. Clique para consultar as obras.</small></div></div><div class="panelbody">${values.map(([name,count])=>`<button class="overview-status-row" data-status="${esc(name)}" onclick="dashStatusWorks(this.dataset.status)"><span>${esc(name)}</span><span class="overview-status-track"><i style="width:${count/max*100}%;background:${overviewBarColor(name)}"></i></span><b>${count}</b></button>`).join('')||'<p>Nenhuma obra nesta seleção.</p>'}<small class="overview-status-total">${all.length} obras nesta visão · nenhuma situação omitida</small></div></section>`;
+  const total=all.length;
+  setTimeout(()=>drawOverviewStatusChart(values,total),90);
+  return `<section class="panel balanced-status overview-status-panel"><div class="panelhead"><div><h2>Situação das obras</h2><small>Quantidade de obras por situação. Clique na barra para consultar as obras.</small></div></div><div class="panelbody">${values.length?`<div id="overviewStatusChart" class="overview-status-chart" role="img" aria-label="${esc(values.map(([n,c])=>n+': '+c).join('; '))}"></div>`:'<p>Nenhuma obra nesta seleção.</p>'}<small class="overview-status-total">${total} obras nesta visão · nenhuma situação omitida</small></div></section>`;
+}
+// Gráfico de barras da "Situação das obras" (ECharts, já carregado pelo portal).
+// Mostra todas as situações, inclusive as etapas do Acompanhamento com 0 obras.
+function drawOverviewStatusChart(values,total) {
+  const el=document.getElementById('overviewStatusChart');
+  if(!el||typeof echarts==='undefined')return;
+  const chart=echarts.getInstanceByDom(el)||echarts.init(el);
+  el.style.height=Math.max(260,values.length*40+40)+'px';chart.resize();
+  const pct=v=>total?Math.round(v/total*100):0;
+  chart.setOption({
+    grid:{left:8,right:64,top:6,bottom:6,containLabel:true},
+    tooltip:{trigger:'item',confine:true,formatter:p=>`${esc(p.name)}<br><b>${p.value}</b> ${p.value===1?'obra':'obras'} · ${pct(p.value)}% do total`},
+    xAxis:{type:'value',minInterval:1,max:v=>Math.max(1,v.max),axisLabel:{show:false},splitLine:{show:false}},
+    yAxis:{type:'category',inverse:true,data:values.map(v=>v[0]),axisTick:{show:false},axisLine:{show:false},
+      axisLabel:{color:'#003249',fontSize:12,width:96,overflow:'break',lineHeight:15}},
+    series:[{type:'bar',name:'Obras',barMaxWidth:22,cursor:'pointer',showBackground:true,backgroundStyle:{color:'#eef3f6',borderRadius:[0,4,4,0]},
+      label:{show:true,position:'right',color:'#003249',fontWeight:700,formatter:p=>`${p.value} (${pct(p.value)}%)`},
+      data:values.map(([name,count])=>({name,value:count,itemStyle:{color:overviewBarColor(name),borderRadius:[0,4,4,0]}}))}]
+  },true);
+  chart.off('click');chart.on('click',e=>{if(e.name)dashStatusWorks(e.name);});
+  if(window.ResizeObserver&&!el._statusResize){el._statusResize=new ResizeObserver(()=>{if(!chart.isDisposed())chart.resize();});el._statusResize.observe(el);}
 }
 // Campos de mesmo nome em projetos diferentes: os IDs originais são preservados.
 function overviewCommonColumns(projects) {
