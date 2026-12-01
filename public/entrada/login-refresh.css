@@ -6,6 +6,7 @@
   z-index: 2;
   max-width: 600px;
   width: 100%;
+  container-type: inline-size;
 }
 .login .loginart .loginart-copy h1 {
   max-width: 600px !important;
@@ -52,7 +53,9 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-left: 3px solid #f37021;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  /* Fundo sólido: os arcos decorativos não aparecem através do cartão. */
+  background: #0d3a51;
+  min-width: 0;
 }
 .login .loginart .loginart-points b {
   font-size: 15px;
@@ -123,18 +126,29 @@
 }
 
 /* ---------- Responsivo ---------- */
-@media (max-width: 1100px) {
+/* Os cartões seguem a largura do painel, não da tela: três colunas só
+   quando cabem; senão viram uma lista compacta (título e texto na mesma linha). */
+@container (max-width: 560px) {
   .login .loginart .loginart-points {
     grid-template-columns: 1fr;
-    max-width: 380px;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .login .loginart .loginart-points li {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    padding: 12px 16px;
   }
 }
 @media (max-width: 720px) {
   .login .loginart .loginart-copy h1 {
     font-size: 32px !important;
   }
+  /* No celular o formulário vem logo depois da apresentação. */
   .login .loginart .loginart-points {
-    margin-top: 32px;
+    display: none;
   }
   .login .loginform {
     padding: 36px 24px !important;
