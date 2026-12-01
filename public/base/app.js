@@ -419,7 +419,12 @@ function googleLogin() {
     window.sb.auth
       .signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: location.origin + location.pathname },
+        options: {
+          redirectTo: location.origin + location.pathname,
+          // Sempre mostra a escolha de conta do Google: depois de sair do portal,
+          // entrar com Google não reaproveita a conta anterior sem perguntar.
+          queryParams: { prompt: 'select_account' },
+        },
       })
       .then(({ error }) => {
         if (!error) return;
