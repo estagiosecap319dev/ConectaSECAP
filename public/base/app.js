@@ -3994,6 +3994,8 @@ function editRecord(pid, rid = '') {
 function closeFullscreenDetail() {
   const el = document.getElementById('fullscreenDetailView');
   if (el) el.remove();
+  // Uma janela aberta a partir da obra (ex.: "Excluir esta obra?") não deve sobrar na lista.
+  closeModal();
 }
 
 function saveRecord(pid, rid) {
@@ -4078,7 +4080,7 @@ function deleteRecord(pid, rid) {
   modal(
     'Excluir esta obra?',
     `<p>A obra será removida do portal e de todos os painéis conectados.</p>`,
-    btn('Cancelar', `editRecord('${pid}','${rid}')`, 'close') +
+    btn('Cancelar', 'closeModal()', 'close') +
       btn('Confirmar exclusão', `confirmDeleteRecord('${pid}','${rid}')`, 'trash', 'primary')
   );
 }
