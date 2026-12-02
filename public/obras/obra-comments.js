@@ -160,7 +160,7 @@
                 (canDelete(c)
                   ? '<button type="button" class="textbtn oc-del" data-id="' +
                     esc(c.id) +
-                    '" onclick="obraCommentDelete(this.dataset.id)">Excluir</button>'
+                    '" onclick="obraCommentAskDelete(this)">Excluir</button>'
                   : '') +
                 '</div><p>' +
                 esc(c.texto) +
@@ -243,8 +243,35 @@
         render();
       });
   };
+  /* Confirmação dentro do próprio comentário, no lugar do alerta do navegador. */
+  window.obraCommentAskDelete = function (btn) {
+    var li = btn.closest('li');
+    if (!li) return;
+    document.querySelectorAll('.oc-list .oc-confirm').forEach(function (el) {
+      el.closest('li').classList.remove('is-deleting');
+      el.remove();
+    });
+    li.classList.add('is-deleting');
+    li.insertAdjacentHTML(
+      'beforeend',
+      '<div class="oc-confirm" role="alertdialog" aria-label="Confirmar exclusão do comentário">' +
+        '<span><b>Excluir este comentário?</b> Não é possível desfazer.</span>' +
+        '<button type="button" class="btn" onclick="obraCommentCancelDelete(this)">Cancelar</button>' +
+        '<button type="button" class="btn danger" data-id="' +
+        esc(btn.dataset.id) +
+        '" onclick="this.disabled=true;obraCommentDelete(this.dataset.id)">Excluir</button>' +
+        '</div>'
+    );
+    li.querySelector('.oc-confirm .btn').focus();
+  };
+  window.obraCommentCancelDelete = function (btn) {
+    var li = btn.closest('li');
+    li.classList.remove('is-deleting');
+    btn.closest('.oc-confirm').remove();
+    var del = li.querySelector('.oc-del');
+    if (del) del.focus();
+  };
   window.obraCommentDelete = function (id) {
-    if (!confirm('Excluir este comentário? Não é possível desfazer.')) return;
     var sb = sbClient();
     if (!sb) return;
     sb.from('obra_comentarios')

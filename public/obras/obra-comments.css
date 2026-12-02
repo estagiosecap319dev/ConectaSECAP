@@ -147,6 +147,26 @@
 .oc-meta .oc-del {
   margin-left: auto;
 }
+.oc-list li.is-deleting {
+  border-color: #e7a4a4;
+  background: #fff7f7;
+}
+.oc-list li.is-deleting .oc-del {
+  visibility: hidden;
+}
+.oc-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f0caca;
+}
+.oc-confirm span {
+  flex: 1 1 220px;
+  color: #8a1f1f;
+}
 .oc-empty {
   margin: 0;
   color: var(--muted, #71838c);
