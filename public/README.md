@@ -29,7 +29,7 @@ Caminhos de imagens e `fetch` são relativos ao `index.html`, não ao script.
 | `visao-geral/` | Tela "Visão geral" e painel executivo | `dashboard-v2.js`, `overview-review.js/.css`, `overview-balanced.css`, `executive-overview.js/.css`, `executive-models.js`, `status-presentation.js/.css` (nomes e cores dos status) |
 | `bi/` | Painéis de BI e editores de gráficos/layout | `bi-presentation.js/.css`, `visual-builder.js/.css` (gráficos ECharts), `topic-builder.js/.css`, `container-builder.js/.css` + `container-models.js` (montagem de contêineres) |
 | `projetos/` | Modelos de projeto, menu "Projetos" e fórmulas financeiras | `templates.js/.css`, `projects-menu.css`, `finance-formulas.js` |
-| `obras/` | Lista de obras e janela "Editar dados" | `records-cards.js` (Master-detail / Tabela / Cards), `record-field-search.js`, `record-discard.js`, `field-rename.js` |
+| `obras/` | Lista de obras e janela "Editar dados" | `records-cards.js` (Master-detail / Tabela / Cards), `record-field-search.js`, `record-discard.js`, `field-rename.js`, `obra-comments.js/.css` (comentários nas obras) |
 | `acompanhamento/` | Quadro de acompanhamento (kanban) e responsáveis | `workflow-update.js/.css`, `work-responsibility.js`, `work-responsible-monitor.js` |
 | `acessos/` | Solicitações de acesso e permissões de edição | `access-admin.css`, `project-work-selection.js/.css`, `project-permission-review.js` |
 | `relatorios/` | Registro semanal, notificação por e-mail, resumo e exportação | `weekly-log.js/.css`, `weekly-notify.js`, `weekly-summary.js`, `report-export.js` |

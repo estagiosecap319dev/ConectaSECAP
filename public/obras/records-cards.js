@@ -107,6 +107,15 @@
       last.remove();
       grid.querySelectorAll('tbody tr').forEach((r) => r.lastElementChild.remove());
     }
+    // Balão de comentários ao lado do nome da obra (os ids vêm do botão que abre a obra).
+    if (window.obraCommentBadge) {
+      grid.querySelectorAll('tbody tr').forEach((row) => {
+        const m = /editRecord\('([^']*)','([^']*)'\)/.exec(
+          row.cells[0]?.querySelector('button')?.getAttribute('onclick') || ''
+        );
+        if (m) row.cells[0].insertAdjacentHTML('beforeend', window.obraCommentBadge(m[1], m[2]));
+      });
+    }
     grid.querySelectorAll('tbody td').forEach((cell, i) => {
       cell.tabIndex = i === 0 ? 0 : -1;
     });
@@ -229,6 +238,7 @@
       "\" onkeydown=\"if(event.key==='Enter'||event.key===' '){event.preventDefault();" +
       open +
       '}">' +
+      (window.obraCommentBadge ? window.obraCommentBadge(p.id, r.id) : '') +
       '<div class="work-card-band"><div class="work-card-heading"><h3>' +
       esc(title) +
       '</h3></div></div><div class="rc-grid">' +
@@ -658,6 +668,7 @@
           '</span>'
         : '') +
       mdPriorityChip(mdText(r, F.prioridade)) +
+      (window.obraCommentBadge ? window.obraCommentBadge(p.id, r.id) : '') +
       '<button type="button" class="gl-open" data-pid="' +
       esc(p.id) +
       '" data-rid="' +

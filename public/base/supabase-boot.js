@@ -37,6 +37,7 @@ const APP_SCRIPTS = [
   'relatorios/weekly-summary.js',
   'projetos/finance-formulas.js',
   'obras/record-discard.js',
+  'obras/obra-comments.js',
 ];
 
 function showBootError(message) {
