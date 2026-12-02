@@ -229,6 +229,51 @@ window.setObrasAccess = async function (requestId, access) {
   }
 };
 
+/* ---- Acesso à aba BI/Painéis por usuário (liberado / bloqueado) ---- */
+function biAccessControl(item) {
+  const id = Number(item.id);
+  const on = item.bi_access !== false;
+  return `<label class="access-perm ${on ? 'is-edit' : 'is-view'}">
+    <small>BI/Painéis</small>
+    <select data-bi-request="${id}" aria-label="Acesso ao BI/Painéis de ${esc(item.name || item.email || 'usuário')}" onchange="setBiAccess(${id}, this.value === 'sim')">
+      <option value="sim" ${on ? 'selected' : ''}>Pode acessar</option>
+      <option value="nao" ${on ? '' : 'selected'}>Sem acesso</option>
+    </select>
+  </label>`;
+}
+window.setBiAccess = async function (requestId, allowed) {
+  const id = Number(requestId);
+  const item = (typeof accountRequestsCache !== 'undefined' ? accountRequestsCache : []).find(
+    (r) => Number(r.id) === id
+  );
+  if (!item) {
+    notify('Usuário não encontrado. Atualize a lista e tente novamente.');
+    return;
+  }
+  const previous = item.bi_access !== false;
+  if (previous === allowed) return;
+  const select = document.querySelector(`select[data-bi-request="${id}"]`);
+  if (select) select.disabled = true;
+  try {
+    const response = await fetch('/api/account-requests/bi-access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, allowed }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Não foi possível alterar o acesso ao BI.');
+    item.bi_access = allowed;
+    notify(
+      `${item.name || 'Usuário'}: ${allowed ? 'pode acessar' : 'não acessa mais'} a aba BI/Painéis. Vale a partir do próximo acesso dele.`
+    );
+  } catch (error) {
+    item.bi_access = previous;
+    notify(`Erro ao alterar o acesso ao BI: ${error.message}`);
+  } finally {
+    if (typeof renderAccountRequests === 'function') renderAccountRequests();
+  }
+};
+
 // Seleção de projetos ao lado da permissão já existente.
 function projectAccessControl(item) {
   const all = item.project_scope === 'all',

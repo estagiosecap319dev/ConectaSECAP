@@ -312,6 +312,19 @@ async function handleApi(sb, path, init, search = '') {
     }
     return jsonResponse(200, { ok: true, role: d.role });
   }
+  if (path === '/api/account-requests/bi-access' && method === 'POST') {
+    const d = await readBody(init);
+    const id = Number(d.id);
+    if (!Number.isSafeInteger(id) || id < 1 || typeof d.allowed !== 'boolean') {
+      return jsonResponse(400, { error: 'Usuário ou permissão inválida.' });
+    }
+    const result = await sb.rpc('admin_set_bi_access', { request_id: id, allowed: d.allowed });
+    if (result.error) return jsonResponse(400, { error: result.error.message });
+    if (!result.data) {
+      return jsonResponse(404, { error: 'Usuário não encontrado ou ainda sem acesso aprovado.' });
+    }
+    return jsonResponse(200, { ok: true, allowed: d.allowed });
+  }
   if (path === '/api/account-requests/obras-access' && method === 'POST') {
     return updateObrasAccess(sb, await readBody(init));
   }
@@ -503,6 +516,9 @@ async function listRequests(sb) {
   if (error)
     return jsonResponse(500, { error: `Falha ao consultar os cadastros: ${error.message}` });
   const scopes = await sb.rpc('secap_project_access_list');
+  // Opção da aba BI/Painéis (migração 20261202130000_bi_access.sql). Sem ela, todos veem o BI.
+  const bi = await sb.rpc('secap_bi_access_list');
+  const biList = bi.error ? [] : bi.data || [];
   if (scopes.error)
     return jsonResponse(500, {
       error:
@@ -513,6 +529,7 @@ async function listRequests(sb) {
     requests: (Array.isArray(data) ? data : []).map((item) => ({
       ...item,
       ...(scopes.data || []).find((x) => Number(x.request_id) === Number(item.id)),
+      bi_access: biList.find((x) => Number(x.request_id) === Number(item.id))?.bi_access !== false,
     })),
   });
 }
@@ -1002,7 +1019,7 @@ async function bootCloud(config) {
   if (existing.data?.user && !existing.error) {
     const profile = await sb
       .from('profiles')
-      .select('role,email,name,job_title,obras_access,project_scope,project_ids')
+      .select('*')
       .eq('id', existing.data.user.id)
       .maybeSingle();
     if (profile.error) throw new Error(profile.error.message);
@@ -1021,7 +1038,10 @@ async function bootCloud(config) {
           status: 'Ativo',
           projects: profile.data.project_ids || [],
           project_scope: profile.data.project_scope,
-          tabs: ['dashboard', 'projects', 'kanban', 'bi', 'calendar', 'terms', 'notes', 'history'],
+          // Aba BI/Painéis só para quem tem bi_access (definido em Administração › Acessos).
+          tabs: ['dashboard', 'projects', 'kanban', 'bi', 'calendar', 'terms', 'notes', 'history'].filter(
+            (t) => t !== 'bi' || profile.data.bi_access !== false
+          ),
         };
       }
     } else {

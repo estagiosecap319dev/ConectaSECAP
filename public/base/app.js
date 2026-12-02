@@ -138,6 +138,8 @@ const me = () => db.users.find((u) => u.id === session);
 const isSysAdmin = () => !window.SECAP_MEMBER && me()?.role === 'Administrador';
 // Usuário aprovado com permissão "somente visualizar" nas obras (definida em Administração).
 const isViewOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.obras_access !== 'editar';
+// Aba BI/Painéis: administrador sempre; usuário aprovado só se liberado em Administração › Acessos.
+const canSeeBI = () => isSysAdmin() || !!me()?.tabs.includes('bi');
 // Pode criar/excluir projetos, termos e modelos (administrador ou usuário aprovado com edição).
 const canManage = () => isSysAdmin();
 const canEdit = (p) =>
@@ -578,7 +580,9 @@ function render() {
       ['profile', 'notes', 'solicitacoes'].includes(n) ||
       (['admin', 'history', 'weekly'].includes(n)
         ? isSysAdmin()
-        : u.role === 'Administrador' || u.tabs.includes(n));
+        : n === 'bi'
+          ? canSeeBI()
+          : u.role === 'Administrador' || u.tabs.includes(n));
   if (!allowed(tab)) tab = 'profile';
   $('#app').innerHTML =
     `<div class="stripe"></div><div class="shell"><aside class="sidebar" id="sidebar"><div class="brand"><img class="brand-logo" src="assets/img/marca-goiania-horizontal.svg" alt="Prefeitura de Goiânia"></div><div class="navlabel">GESTÃO E ACOMPANHAMENTO</div>${navs
@@ -742,7 +746,7 @@ function stats(rs) {
     compact(sum(investRows(rs), 'valor')),
     `${compact(sum(investRows(rs), 'executado'))} executados · sem canceladas`,
     'money',
-    "go('bi')"
+    canSeeBI() ? "go('bi')" : ''
   )}${stat(
     'PONTOS DE ATENÇÃO',
     rs.filter((r) => late(r) || r.status === 'Em atenção').length,
@@ -3310,7 +3314,7 @@ function renderAccountRequests() {
         pending
           ? `<button type="button" class="btn primary sm" onclick="handleAccountRequestAction(${Number(item.id)}, 'approve')">Aprovar</button><button type="button" class="btn danger sm" onclick="handleAccountRequestAction(${Number(item.id)}, 'reject')">Recusar</button>`
           : status === 'aprovada' && item.profile_role === 'usuario'
-            ? `<div class="access-controls-pair">${obrasAccessControl(item)}${projectAccessControl(item)}${roleControl(item)}</div>`
+            ? `<div class="access-controls-pair">${obrasAccessControl(item)}${typeof biAccessControl === 'function' ? biAccessControl(item) : ''}${projectAccessControl(item)}${roleControl(item)}</div>`
             : status === 'aprovada' && item.profile_role === 'administrador'
               ? `<div class="access-controls-pair"><span class="role-badge">Administrador</span>${roleControl(item)}</div>`
               : ''

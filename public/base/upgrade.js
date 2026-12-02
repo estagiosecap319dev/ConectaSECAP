@@ -119,7 +119,7 @@ function backLink(label = 'Voltar') {
   return `<button class="backlink" onclick="goBack()">${icon('arrow')}${label}</button>`;
 }
 function openBI(id) {
-  if (!visible().some((p) => p.id === id)) return;
+  if (!canSeeBI() || !visible().some((p) => p.id === id)) return;
   routeTrail.push(routeSnapshot());
   tab = 'bi';
   projectId = '';
@@ -1177,7 +1177,7 @@ const projectViewOriginal = projectView;
 projectView = function () {
   let html = projectViewOriginal();
   const p = visible().find((p) => p.id === projectId);
-  if (p)
+  if (p && canSeeBI())
     html = html.replace(
       '<section class="panel"><div class="panelhead"><h2>Obras e registros</h2>',
       `<div class="summary-strip">${icon('chart')}<p style="flex:1"><strong>Seu projeto também tem um BI.</strong> Explore indicadores, pipeline, prioridades e financeiro a partir destes registros.</p><button class="btn primary" onclick="openBI('${p.id}')">${icon('chart')}Abrir BI</button></div><section class="panel"><div class="panelhead"><h2>Obras e registros</h2>`
