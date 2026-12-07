@@ -347,9 +347,10 @@
       attention.length +
       ' obra(s) identificada(s) · exibindo até 6</small></div>' +
       (attention.length
-        ? '<button class="textbtn" onclick="dashOpen(\'attention\')">Ver todas ' +
+        ? '<div style="display:flex;gap:8px"><button class="textbtn" onclick="dashPrintAttention()">Imprimir</button>' +
+          '<button class="textbtn" onclick="dashOpen(\'attention\')">Ver todas ' +
           icon('arrow') +
-          '</button>'
+          '</button></div>'
         : '') +
       '</div>' +
       attHtml +
@@ -1091,6 +1092,64 @@
       } catch (e) {}
     });
   });
+
+  /* impressão detalhada das obras que precisam de atenção */
+  window.dashPrintAttention = function () {
+    var list = rowsOf(dashProjects())
+      .map(info)
+      .filter(needsAttention)
+      .sort(function (a, b) {
+        return b.idleDays - a.idleDays || score(b) - score(a);
+      });
+    var brl = function (n) {
+      return n === null || n === undefined
+        ? '—'
+        : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+    var rows = list
+      .map(function (i, n) {
+        var owner = String(val(i.x.r, i.x.p, 'owner') || '').trim();
+        var dc = overviewDeadline(i.x.r, i.x.p);
+        var tags = (i.idle ? [['stale', idleText(i.idleDays)]] : []).concat(
+          reasons(i).filter(function (t) {
+            return t[0] !== 'stale';
+          })
+        );
+        return (
+          '<tr><td>' + (n + 1) + '</td><td><b>' + esc(i.title) + '</b>' +
+          (i.x.r.proxima ? '<div class="nx">Próxima ação: ' + esc(i.x.r.proxima) + '</div>' : '') +
+          '</td><td>' + esc(i.x.p.name || '') +
+          '</td><td>' + esc(owner || 'Não informado') +
+          '</td><td>' + esc(i.status) +
+          '</td><td>' + esc(dc.valid ? date(dc.date) : dc.missing ? 'Sem prazo' : 'Conferir data') +
+          '</td><td>' + (i.progress !== null && i.progress !== undefined ? esc(String(i.progress)) + '%' : '—') +
+          '</td><td>' + brl(i.budget) +
+          '</td><td>' + (i.lastEdit ? esc(i.lastEdit.toLocaleDateString('pt-BR')) : '—') +
+          '</td><td>' + tags.map(function (t) { return esc(t[1]); }).join('; ') +
+          '</td></tr>'
+        );
+      })
+      .join('');
+    var w = window.open('', '_blank');
+    if (!w) return alert('Permita pop-ups para imprimir.');
+    w.document.write(
+      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Obras que precisam de atenção</title><style>' +
+        'body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:20px}h1{font-size:18px;margin:0 0 4px}' +
+        'p{margin:0 0 12px;color:#555}table{width:100%;border-collapse:collapse}' +
+        'th,td{border:1px solid #bbb;padding:5px;text-align:left;vertical-align:top}th{background:#eee}' +
+        '.nx{color:#555;margin-top:3px}tr{page-break-inside:avoid}@page{size:landscape;margin:12mm}' +
+        '</style></head><body><h1>Obras que precisam de atenção</h1><p>' +
+        list.length + ' obra(s) · emitido em ' + esc(new Date().toLocaleString('pt-BR')) +
+        '</p><table><thead><tr><th>#</th><th>Obra</th><th>Projeto</th><th>Responsável</th><th>Status</th>' +
+        '<th>Prazo</th><th>Físico</th><th>Valor</th><th>Última alteração</th><th>Motivo(s)</th></tr></thead><tbody>' +
+        rows + '</tbody></table></body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(function () {
+      w.print();
+    }, 300);
+  };
 
   /* lista aberta ao clicar num indicador */
   window.dashOpen = function (kind) {
