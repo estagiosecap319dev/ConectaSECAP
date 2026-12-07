@@ -2298,6 +2298,16 @@ editRecord = function (pid, rid = '') {
     return;
   }
 
+  // Usuário com permissão por campo: destaca na visualização os campos que ele pode editar.
+  const viewAllowed =
+    edit && !isSysAdmin() && typeof getAllowedFieldsForCurrentUser === 'function'
+      ? getAllowedFieldsForCurrentUser(p.id)
+      : null;
+  const viewEditHint =
+    viewAllowed && viewAllowed.length
+      ? `<div class="perm-legend detail-edit-hint" role="note"><span class="perm-legend-item is-editable"><i></i>Os campos destacados em verde são os que você pode editar — clique em “Editar dados” para alterá-los.</span></div>`
+      : '';
+
   closeFullscreenDetail();
 
   const { list, currentIndex, prevRecord, nextRecord } = getProjectRecordNavigation(pid, rid);
@@ -2352,6 +2362,7 @@ editRecord = function (pid, rid = '') {
         </div>
       </div>
 
+      ${viewEditHint}
       ${groups
         .map((g) => {
           const groupFields = fields.filter((f) => (f.group || 'Outras informações') === g);
@@ -2372,8 +2383,10 @@ editRecord = function (pid, rid = '') {
                 if (f.type === 'currency')
                   displayVal = val !== '' && val != null ? money(val) : '—';
 
+                const canEditThis = viewAllowed !== null && viewAllowed.includes(String(f.id));
                 return `
-                <div class="detail-card">
+                <div class="detail-card${canEditThis ? ' detail-card--editable' : ''}"${canEditThis ? ' title="Você pode editar este campo em Editar dados"' : ''}>
+                  ${canEditThis ? `<span class="detail-edit-tag">${icon('edit')} Você pode editar</span>` : ''}
                   <label>${esc(f.name)}</label>
                   <div class="val">${displayVal || '—'}</div>
                 </div>
