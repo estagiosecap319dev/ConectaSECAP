@@ -111,6 +111,20 @@ async function saveSystemNotice(publish, keepVersion = false, deactivate = false
     p_new_version: !!publish,
   });
   if (res.error) return notify('Não foi possível salvar o aviso: ' + res.error.message);
+  const old = systemNoticeCache || {};
+  const summary = (t, b) => (t ? t + ' — ' : '') + String(b || '').slice(0, 500);
+  if (typeof persist === 'function')
+    persist(
+      deactivate
+        ? 'Desativou o aviso de atualização'
+        : publish
+          ? 'Publicou aviso de atualização'
+          : 'Corrigiu o aviso de atualização',
+      'Administração',
+      old.active ? summary(old.title, old.body) : '',
+      deactivate ? '' : summary(title, body),
+      'Aviso de atualização'
+    );
   systemNoticeCache = res.data;
   render();
   notify(
