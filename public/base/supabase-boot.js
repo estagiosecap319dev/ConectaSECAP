@@ -38,6 +38,7 @@ const APP_SCRIPTS = [
   'projetos/finance-formulas.js',
   'obras/record-discard.js',
   'obras/obra-comments.js',
+  'componentes/system-notice.js',
 ];
 
 function showBootError(message) {

@@ -1261,7 +1261,7 @@ admin = function () {
       'Esta área está disponível somente para o perfil administrador.'
     );
 
-  if (!['access', 'field-perms', 'project-check'].includes(adminSection)) {
+  if (!['access', 'field-perms', 'project-check', 'notice'].includes(adminSection)) {
     adminSection = 'access';
   }
 
@@ -1284,8 +1284,9 @@ admin = function () {
         ${icon('edit')}Permissões do projeto
       </button>
       <button class="${adminSection === 'project-check' ? 'active' : ''}" aria-current="${adminSection === 'project-check' ? 'page' : 'false'}" onclick="setAdminSection('project-check')">${icon('shield')}Verificação do projeto</button>
+      <button class="${adminSection === 'notice' ? 'active' : ''}" aria-current="${adminSection === 'notice' ? 'page' : 'false'}" onclick="setAdminSection('notice')">${icon('bell')}Aviso de atualização</button>
     </nav>` +
-    (adminSection === 'project-check' ? adminProjectVerification() : adminSection === 'field-perms' ? adminFieldPermissions() : adminSolicitacoes() + adminAccess())
+    (adminSection === 'notice' && typeof adminSystemNotice === 'function' ? adminSystemNotice() : adminSection === 'project-check' ? adminProjectVerification() : adminSection === 'field-perms' ? adminFieldPermissions() : adminSolicitacoes() + adminAccess())
   );
 };
 
