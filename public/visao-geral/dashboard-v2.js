@@ -1237,7 +1237,76 @@
           : '') +
         '</div>'
       : '<p class="kpi-empty">Nenhuma obra nesta situação.</p>';
-    modal(f[1] + ' (' + list.length + ')', body, btn('Fechar', 'closeModal()', 'close'));
+    modal(
+      f[1] + ' (' + list.length + ')',
+      body,
+      (kind === 'attention' && list.length
+        ? '<button class="btn" type="button" id="dashCopyAttBtn" onclick="dashCopyAttention()">Copiar</button>'
+        : '') + btn('Fechar', 'closeModal()', 'close')
+    );
+  };
+
+  /* relatório em texto (com marcadores) das obras que precisam de atenção */
+  window.dashCopyAttention = function () {
+    var list = rowsOf(dashProjects())
+      .map(info)
+      .filter(needsAttention)
+      .sort(function (a, b) {
+        return b.idleDays - a.idleDays || score(b) - score(a);
+      });
+    var late = list.filter(function (i) {
+      return i.late;
+    });
+    var stop = list.filter(function (i) {
+      return !i.late && (i.paralyzed || i.attention);
+    });
+    var idle = list.filter(function (i) {
+      return !i.late && !i.paralyzed && !i.attention;
+    });
+    var line = function (i) {
+      var owner = String(val(i.x.r, i.x.p, 'owner') || '').trim();
+      var extra = [];
+      if (i.late && i.daysLate > 0) extra.push('atrasada há ' + i.daysLate + ' dia(s)');
+      if (i.idle) extra.push(idleText(i.idleDays).toLowerCase());
+      return (
+        '• ' + i.title + ' — ' + (i.x.p.name || '') + ' · ' + i.status +
+        (owner ? ' · Resp.: ' + owner : '') +
+        (i.progress !== null && i.progress !== undefined ? ' · ' + i.progress + '%' : '') +
+        (extra.length ? ' (' + extra.join('; ') + ')' : '')
+      );
+    };
+    var sec = function (mark, title, arr) {
+      return arr.length ? [mark + ' *' + title + ' (' + arr.length + ')*'].concat(arr.map(line), ['']) : [];
+    };
+    var lines = [
+      '⚠️ *Obras que precisam de atenção*',
+      new Date().toLocaleDateString('pt-BR'),
+      '',
+      '*Total: ' + list.length + ' obra(s)*',
+      '🔴 Atrasadas: ' + late.length,
+      '🟡 Paralisadas / ponto de atenção: ' + stop.length,
+      '🔵 Em andamento sem alteração há mais de ' + IDLE_DAYS + ' dias: ' + idle.length,
+      '',
+    ]
+      .concat(sec('🔴', 'Atrasadas', late))
+      .concat(sec('🟡', 'Paralisadas / ponto de atenção', stop))
+      .concat(sec('🔵', 'Sem alteração recente', idle));
+    if (!list.length) lines.push('🟢 Nenhuma obra exige atenção no momento.');
+    var text = lines.join('\n').trim();
+    var done = function () {
+      var b = document.getElementById('dashCopyAttBtn');
+      if (b) {
+        b.textContent = 'Copiado!';
+        setTimeout(function () {
+          b.textContent = 'Copiar';
+        }, 2000);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        window.prompt('Copie o relatório:', text);
+      });
+    } else window.prompt('Copie o relatório:', text);
   };
 
   /* Os scripts anteriores já desenharam a página (com a Visão geral antiga) antes
