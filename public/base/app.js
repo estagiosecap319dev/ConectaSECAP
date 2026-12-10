@@ -142,8 +142,10 @@ const isViewOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.obras_acce
 const canSeeBI = () => isSysAdmin() || !!me()?.tabs.includes('bi');
 // Pode criar/excluir projetos, termos e modelos (administrador ou usuário aprovado com edição).
 const canManage = () => isSysAdmin();
+const biReadOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.bi_edit === false;
 const canEdit = (p) =>
   !!p &&
+  !(tab === 'bi' && biReadOnly()) &&
   !isViewOnly() &&
   (!window.SECAP_MEMBER ||
     window.SECAP_MEMBER.project_scope === 'all' ||

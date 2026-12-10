@@ -232,16 +232,17 @@ window.setObrasAccess = async function (requestId, access) {
 /* ---- Acesso à aba BI/Painéis por usuário (liberado / bloqueado) ---- */
 function biAccessControl(item) {
   const id = Number(item.id);
-  const on = item.bi_access !== false;
-  return `<label class="access-perm ${on ? 'is-edit' : 'is-view'}">
+  const mode = item.bi_access === false ? 'nao' : item.bi_edit === false ? 'visualizar' : 'sim';
+  return `<label class="access-perm ${mode === 'sim' ? 'is-edit' : 'is-view'}">
     <small>BI/Painéis</small>
-    <select data-bi-request="${id}" aria-label="Acesso ao BI/Painéis de ${esc(item.name || item.email || 'usuário')}" onchange="setBiAccess(${id}, this.value === 'sim')">
-      <option value="sim" ${on ? 'selected' : ''}>Pode acessar</option>
-      <option value="nao" ${on ? '' : 'selected'}>Sem acesso</option>
+    <select data-bi-request="${id}" aria-label="Acesso ao BI/Painéis de ${esc(item.name || item.email || 'usuário')}" onchange="setBiAccess(${id}, this.value)">
+      <option value="sim" ${mode === 'sim' ? 'selected' : ''}>Pode acessar (Editar e visualizar)</option>
+      <option value="visualizar" ${mode === 'visualizar' ? 'selected' : ''}>Acessar Visualizar</option>
+      <option value="nao" ${mode === 'nao' ? 'selected' : ''}>Sem acesso</option>
     </select>
   </label>`;
 }
-window.setBiAccess = async function (requestId, allowed) {
+window.setBiAccess = async function (requestId, mode) {
   const id = Number(requestId);
   const item = (typeof accountRequestsCache !== 'undefined' ? accountRequestsCache : []).find(
     (r) => Number(r.id) === id
@@ -250,24 +251,27 @@ window.setBiAccess = async function (requestId, allowed) {
     notify('Usuário não encontrado. Atualize a lista e tente novamente.');
     return;
   }
-  const previous = item.bi_access !== false;
-  if (previous === allowed) return;
+  const previous = item.bi_access === false ? 'nao' : item.bi_edit === false ? 'visualizar' : 'sim';
+  if (!['sim', 'visualizar', 'nao'].includes(mode) || previous === mode) return;
+  const allowed = mode !== 'nao', editable = mode === 'sim';
   const select = document.querySelector(`select[data-bi-request="${id}"]`);
   if (select) select.disabled = true;
   try {
     const response = await fetch('/api/account-requests/bi-access', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, allowed }),
+      body: JSON.stringify({ id, allowed, editable }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || 'Não foi possível alterar o acesso ao BI.');
     item.bi_access = allowed;
+    item.bi_edit = editable;
     notify(
-      `${item.name || 'Usuário'}: ${allowed ? 'pode acessar' : 'não acessa mais'} a aba BI/Painéis. Vale a partir do próximo acesso dele.`
+      `${item.name || 'Usuário'}: ${editable ? 'pode editar e visualizar' : allowed ? 'pode somente visualizar' : 'não acessa mais'} a aba BI/Painéis. Vale a partir do próximo acesso dele.`
     );
   } catch (error) {
-    item.bi_access = previous;
+    item.bi_access = previous !== 'nao';
+    item.bi_edit = previous === 'sim';
     notify(`Erro ao alterar o acesso ao BI: ${error.message}`);
   } finally {
     if (typeof renderAccountRequests === 'function') renderAccountRequests();

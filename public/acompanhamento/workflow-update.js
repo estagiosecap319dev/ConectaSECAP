@@ -97,6 +97,35 @@ function saveKanbanPositions(b, positions) {
     return false;
   }
 }
+// Ordem visual independente do status, por usuário e quadro.
+const kanbanOrderCache = new Map();
+function kanbanOrder(b) {
+  const key = kanbanPositionsKey(b) + '_order';
+  if (!kanbanOrderCache.has(key)) {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+    kanbanOrderCache.set(key, saved);
+  }
+  return kanbanOrderCache.get(key);
+}
+function kanbanItemKey(p, r) { return `${p.id}|${r.id}`; }
+function orderedKanbanItems(items, b, stage) {
+  const order = kanbanOrder(b)[stage];
+  const ranks = new Map((Array.isArray(order) ? order : []).map((key, i) => [key, i]));
+  return items.slice().sort((a, z) => (ranks.get(kanbanItemKey(a.p, a.r)) ?? Infinity) - (ranks.get(kanbanItemKey(z.p, z.r)) ?? Infinity));
+}
+function saveKanbanOrder(b, stage, key, before, after) {
+  const items = visible().flatMap(p => (p.records || []).map(r => ({ p, r })))
+    .filter(({ p, r }) => obraStage(r, p, b) === stage);
+  const order = orderedKanbanItems(items, b, stage).map(({ p, r }) => kanbanItemKey(p, r)).filter(k => k !== key);
+  let index = before ? order.indexOf(before) : -1;
+  if (index < 0 && after && order.includes(after)) index = order.indexOf(after) + 1;
+  order.splice(index < 0 ? order.length : index, 0, key);
+  const saved = { ...kanbanOrder(b), [stage]: order };
+  kanbanOrderCache.set(kanbanPositionsKey(b) + '_order', saved);
+  try { localStorage.setItem(kanbanPositionsKey(b) + '_order', JSON.stringify(saved)); }
+  catch (e) { notify('A ordem foi alterada, mas não pôde ser salva neste navegador.', 'error'); }
+}
 function obraStage(r, p, b = activeBoard()) {
   const mine = kanbanPositions(b)[r.id];
   if (b.stages.includes(mine)) return mine;
@@ -114,7 +143,7 @@ function obraCard(p, r, b) {
     stage = obraStage(r, p, b),
     status = obraStatus(r, p),
     sc = statusColor(status);
-  return `<article class="kanban tcard" style="border-top:4px solid ${color}" draggable="${editable}" ondragstart="kanbanDragStart(event,'${esc(p.id)}|${esc(r.id)}')" ondragend="kanbanDragEnd(this)"><button class="tcard-title" onclick="editRecord('${esc(p.id)}','${esc(r.id)}')"><h3>${esc(r.nome || 'Obra sem nome')}</h3></button><p class="tcard-next">${esc(p.name)}${r.orgao ? ' · ' + esc(r.orgao) : ''}</p>${pct !== null ? `<div class="pr"><div class="progress"><i style="width:${Math.min(100, pct)}%;background:${color}"></i></div>${pct}%</div>` : ''}<div class="tcard-foot"><span class="tcard-chip" title="Situação da obra" style="border-left:3px solid ${sc}">${esc(canonicalStatus(status))}</span>${isLate ? `<span class="tcard-chip late" title="Prazo vencido">${icon('alert')}Em atraso</span>` : ''}${r.prazo ? `<span class="tcard-chip" title="Prazo">${icon('calendar')}${esc(date(r.prazo))}</span>` : ''}<span class="tcard-spacer"></span><span class="tcard-avatar" title="${esc(r.responsavel || 'Sem responsável')}">${esc(initials(r.responsavel))}</span></div>${editable ? `<select class="tcard-move" aria-label="Alterar etapa de ${esc(r.nome || 'obra')}" onchange="moveObra('${esc(p.id)}','${esc(r.id)}',this.value)">${b.stages.map((v) => `<option ${stage === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>` : ''}</article>`;
+  return `<article class="kanban tcard" data-kanban-key="${esc(kanbanItemKey(p, r))}" style="border-top:4px solid ${color}" draggable="${editable}" ondragstart="kanbanDragStart(event,'${esc(p.id)}|${esc(r.id)}')" ondragend="kanbanDragEnd(this)"><button class="tcard-title" onclick="editRecord('${esc(p.id)}','${esc(r.id)}')"><h3>${esc(r.nome || 'Obra sem nome')}</h3></button><p class="tcard-next">${esc(p.name)}${r.orgao ? ' · ' + esc(r.orgao) : ''}</p>${pct !== null ? `<div class="pr"><div class="progress"><i style="width:${Math.min(100, pct)}%;background:${color}"></i></div>${pct}%</div>` : ''}<div class="tcard-foot"><span class="tcard-chip" title="Situação da obra" style="border-left:3px solid ${sc}">${esc(canonicalStatus(status))}</span>${isLate ? `<span class="tcard-chip late" title="Prazo vencido">${icon('alert')}Em atraso</span>` : ''}${r.prazo ? `<span class="tcard-chip" title="Prazo">${icon('calendar')}${esc(date(r.prazo))}</span>` : ''}<span class="tcard-spacer"></span><span class="tcard-avatar" title="${esc(r.responsavel || 'Sem responsável')}">${esc(initials(r.responsavel))}</span></div>${editable ? `<select class="tcard-move" aria-label="Alterar etapa de ${esc(r.nome || 'obra')}" onchange="moveObra('${esc(p.id)}','${esc(r.id)}',this.value)">${b.stages.map((v) => `<option ${stage === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>` : ''}</article>`;
 }
 kanban = function () {
   if (typeof resetBoardStages === 'function') resetBoardStages();
@@ -149,11 +178,11 @@ kanban = function () {
         (me()?.role === 'Administrador' ? btn('Novo quadro', 'editWorkflow()', 'plus') : '')
     ) +
     filters(typeof kanbanResponsibleFilter==='function'?kanbanResponsibleFilter():'') +
-    `${workflowSettings().boards.length>1?'<div class="workflow-switch"><label>Quadro <select aria-label="Selecionar quadro de acompanhamento" onchange="setWorkflow(this.value)">'+workflowSettings().boards.map(q=>'<option value="'+esc(q.id)+'" '+(q.id===b.id?'selected':'')+'>'+esc(q.id==='principal'?'Principal':q.name)+'</option>').join('')+'</select></label></div>':''}<div class="workflow-toolbar"><span>Arraste as obras entre etapas ou use a seleção no cartão. Mover entre etapas atualiza o status da obra no projeto e na Visão geral. Status que ainda não têm etapa ganham uma coluna automaticamente. ${items.length} ${items.length === 1 ? 'obra' : 'obras'} neste quadro.</span>${me()?.role === 'Administrador' ? btn('Configurar quadro', `editWorkflow('${b.id}')`, 'edit') : ''}</div><div class="board trello-board calm-board">${(typeof boardStages === 'function' ? boardStages(b) : b.stages)
+    `${workflowSettings().boards.length>1?'<div class="workflow-switch"><label>Quadro <select aria-label="Selecionar quadro de acompanhamento" onchange="setWorkflow(this.value)">'+workflowSettings().boards.map(q=>'<option value="'+esc(q.id)+'" '+(q.id===b.id?'selected':'')+'>'+esc(q.id==='principal'?'Principal':q.name)+'</option>').join('')+'</select></label></div>':''}<div class="workflow-toolbar"><span>Arraste as obras para reorganizar a ordem ou mover entre etapas, ou use a seleção no cartão. Mover entre etapas atualiza o status da obra no projeto e na Visão geral. Status que ainda não têm etapa ganham uma coluna automaticamente. ${items.length} ${items.length === 1 ? 'obra' : 'obras'} neste quadro.</span>${me()?.role === 'Administrador' ? btn('Configurar quadro', `editWorkflow('${b.id}')`, 'edit') : ''}</div><div class="board trello-board calm-board">${(typeof boardStages === 'function' ? boardStages(b) : b.stages)
       .map((stage, i) => {
         const color = validHex(b.colors[stage]) ? b.colors[stage] : softDefaults[i % 4],
-          col = items.filter(({ p, r }) => obraStage(r, p, b) === stage);
-        return `<section class="column tlist" style="background:${color}" data-stage="${esc(stage)}" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="this.classList.remove('dragover');dropObra(event,this.dataset.stage)"><div class="colhead"><span>${esc(stage)}</span><em>${col.length}</em></div><div class="tlist-cards">${col.map(({ p, r }) => obraCard(p, r, b)).join('') || '<div class="tlist-empty">Solte uma obra aqui</div>'}</div></section>`;
+          col = orderedKanbanItems(items.filter(({ p, r }) => obraStage(r, p, b) === stage), b, stage);
+        return `<section class="column tlist" style="background:${color}" data-stage="${esc(stage)}" ondragover="kanbanDragOver(event,this)" ondragleave="kanbanDragLeave(event,this)" ondrop="this.classList.remove('dragover');dropObra(event,this.dataset.stage)"><div class="colhead"><span>${esc(stage)}</span><em>${col.length}</em></div><div class="tlist-cards">${col.map(({ p, r }) => obraCard(p, r, b)).join('') || '<div class="tlist-empty">Solte uma obra aqui</div>'}</div></section>`;
       })
       .join(
         ''
@@ -175,28 +204,90 @@ function moveObra(pid, rid, stage) {
 }
 // Arrastar e soltar os cartões de obra entre as etapas do quadro.
 // (Antes ficavam no app.js junto com o quadro de projetos; os cartões de obra dependem delas.)
+let kanbanDrag = null;
 function kanbanDragStart(e, key) {
+  if (kanbanDrag) { e.preventDefault(); return; }
   e.dataTransfer.setData('text/plain', key);
   e.dataTransfer.effectAllowed = 'move';
   const el = e.currentTarget;
-  setTimeout(() => el.classList.add('dragging'), 0);
+  const placeholder = document.createElement('div');
+  placeholder.className = 'kanban-drop-placeholder';
+  placeholder.style.height = `${el.getBoundingClientRect().height}px`;
+  const drag = kanbanDrag = { key, el, placeholder, column: el.closest('.tlist') };
+  // Deixa o navegador capturar a imagem do cartão antes de abrir espaço na lista.
+  setTimeout(() => {
+    if (kanbanDrag !== drag) return;
+    if (!placeholder.parentNode) el.before(placeholder);
+    el.classList.add('kanban-source-hidden');
+  }, 0);
   startKanbanAutoScroll(e);
 }
+function kanbanPlace(column, y) {
+  if (!kanbanDrag || !column) return;
+  const { el, placeholder } = kanbanDrag;
+  const list = column.querySelector('.tlist-cards');
+  if (!list) return;
+  const cards = [...list.querySelectorAll(':scope > .tcard')].filter(card => card !== el);
+  // A posição do espaço atual serve de zona neutra, evitando oscilações do layout.
+  if (placeholder.parentNode === list) {
+    const rect = placeholder.getBoundingClientRect();
+    if (y >= rect.top && y <= rect.bottom) return;
+  }
+  const next = cards.find(card => { const rect = card.getBoundingClientRect(); return y < rect.top + rect.height / 2; });
+  list.insertBefore(placeholder, next || null);
+  kanbanDrag.column = column;
+  document.querySelectorAll('.trello-board .tlist').forEach(c => c.classList.toggle('dragover', c === column));
+  document.querySelectorAll('.trello-board .tlist-empty').forEach(empty => empty.classList.toggle('kanban-empty-hidden', empty.parentNode === list));
+}
+function kanbanDragOver(e, column) {
+  if (!kanbanDrag) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  kanbanPlace(column, e.clientY);
+}
+function kanbanDragLeave(e, column) {
+  if (e.relatedTarget && column.contains(e.relatedTarget)) return;
+  column.classList.remove('dragover');
+}
 function kanbanDragEnd(el) {
-  el.classList.remove('dragging');
-  document.querySelectorAll('.tlist.dragover').forEach((c) => c.classList.remove('dragover'));
+  el?.classList.remove('dragging', 'kanban-source-hidden');
+  if (kanbanDrag) {
+    kanbanDrag.el.classList.remove('kanban-source-hidden');
+    kanbanDrag.placeholder.remove();
+    kanbanDrag = null;
+  }
+  document.querySelectorAll('.trello-board .dragover, .trello-board .kanban-empty-hidden').forEach(c => c.classList.remove('dragover', 'kanban-empty-hidden'));
   stopKanbanAutoScroll();
 }
-function dropObra(e, stage) {
+async function dropObra(e, stage) {
   e.preventDefault();
-  stopKanbanAutoScroll();
-  const [pid, rid] = e.dataTransfer.getData('text/plain').split('|');
-  if (!pid || !rid) return;
-  // Ao mover, o quadro é redesenhado: mantém a rolagem para a obra não "sumir" da tela.
+  const drag = kanbanDrag;
+  if (!drag || e.dataTransfer.getData('text/plain') !== drag.key) return;
+  kanbanPlace(e.currentTarget, e.clientY);
+  const list = e.currentTarget.querySelector('.tlist-cards');
+  const children = [...list.children].filter(c => c !== drag.el);
+  const index = children.indexOf(drag.placeholder);
+  const before = children.slice(index + 1).find(c => c.dataset.kanbanKey)?.dataset.kanbanKey;
+  const after = children.slice(0, index).reverse().find(c => c.dataset.kanbanKey)?.dataset.kanbanKey;
+  const [pid, rid] = drag.key.split('|');
+  const b = activeBoard();
   const left = kanbanScroller()?.scrollLeft;
-  Promise.resolve(moveObra(pid, rid, stage)).finally(() => {
-    const sc = kanbanScroller();
-    if (sc && left != null) sc.scrollLeft = left;
+  const scrolls = [...document.querySelectorAll('.trello-board .tlist')].map(c => [c.dataset.stage, c.querySelector('.tlist-cards').scrollTop]);
+  kanbanDragEnd(drag.el);
+  const p = visible().find(p => p.id === pid), r = p?.records.find(r => r.id === rid);
+  if (!r) return;
+  if (obraStage(r, p, b) !== stage) await moveObra(pid, rid, stage);
+  // Só registra a ordem de destino se a alteração de status realmente ocorreu.
+  const live = visible().find(p => p.id === pid), record = live?.records.find(r => r.id === rid);
+  if (record && obraStage(record, live, b) === stage) {
+    saveKanbanOrder(b, stage, drag.key, before, after);
+    if (activeBoard().id === b.id && tab === 'kanban') render();
+  }
+  const sc = kanbanScroller();
+  if (sc && left != null) sc.scrollLeft = left;
+  document.querySelectorAll('.trello-board .tlist').forEach(c => {
+    const saved = scrolls.find(([name]) => name === c.dataset.stage);
+    if (saved) c.querySelector('.tlist-cards').scrollTop = saved[1];
   });
 }
 
@@ -241,6 +332,15 @@ function startKanbanAutoScroll(e) {
         zone = 90;
       if (y < top + zone) sy.scrollTop -= speed(y - top, zone);
       else if (y > bottom - zone) sy.scrollTop += speed(bottom - y, zone);
+    }
+    const column = document.elementFromPoint(x, y)?.closest('.trello-board .tlist');
+    const list = column?.querySelector('.tlist-cards');
+    if (list && list.scrollHeight > list.clientHeight) {
+      const rect = list.getBoundingClientRect(), zone = Math.min(65, rect.height / 4);
+      const old = list.scrollTop;
+      if (y >= rect.top && y < rect.top + zone) list.scrollTop -= speed(y - rect.top, zone);
+      else if (y <= rect.bottom && y > rect.bottom - zone) list.scrollTop += speed(rect.bottom - y, zone);
+      if (old !== list.scrollTop) kanbanPlace(column, y);
     }
     kanbanAuto.frame = requestAnimationFrame(tick);
   };

@@ -129,6 +129,7 @@ function setBiSavedViews(pid, views) {
 }
 
 function openSaveBiViewModal(pid) {
+  if (biReadOnly()) return;
   const activeCount = Object.keys(biCrossFilters).length + (query ? 1 : 0) + (filterStatus ? 1 : 0);
   if (!activeCount) {
     return notify('Aplique ao menos um filtro ou clique em um gráfico antes de salvar uma visão.');
@@ -148,6 +149,7 @@ function openSaveBiViewModal(pid) {
 }
 
 function saveCurrentBiView(pid) {
+  if (biReadOnly()) return;
   const form = $('#saveBiViewForm');
   const name = String(form?.elements.viewName?.value || '').trim();
   if (!name) return;
@@ -177,6 +179,7 @@ function applyBiSavedView(pid, viewId) {
 }
 
 function deleteBiSavedView(pid, viewId) {
+  if (biReadOnly()) return;
   const views = getBiSavedViews(pid).filter((v) => v.id !== viewId);
   setBiSavedViews(pid, views);
   render();
@@ -199,12 +202,12 @@ function renderBiSavedViewsBar(p) {
             (v.filterStatus || '') === (filterStatus || '');
           return `<span class="bi-view-pill ${isCurrent ? 'active' : ''}">
             <button type="button" class="bi-view-apply" onclick="applyBiSavedView('${p.id}','${v.id}')">${esc(v.name)}</button>
-            <button type="button" class="bi-view-del" title="Excluir visão" aria-label="Excluir visão ${esc(v.name)}" onclick="deleteBiSavedView('${p.id}','${v.id}')">${icon('close')}</button>
+            <button type="button" class="bi-view-del" ${biReadOnly() ? 'hidden' : ''} title="Excluir visão" aria-label="Excluir visão ${esc(v.name)}" onclick="deleteBiSavedView('${p.id}','${v.id}')">${icon('close')}</button>
           </span>`;
         })
         .join('')}
       ${
-        hasActiveFilters
+        hasActiveFilters && !biReadOnly()
           ? `<button type="button" class="btn sm bi-view-save-btn" onclick="openSaveBiViewModal('${p.id}')">${icon('plus')} Salvar filtros atuais como visão</button>`
           : ''
       }
