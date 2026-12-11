@@ -1493,8 +1493,6 @@ body.menu-collapsed .sidebar-resizer {
 /* Visualização da obra: campos que o usuário pode editar */
 .detail-card.detail-card--editable {
   position: relative;
-  border-color: #0f9d6b !important;
-  box-shadow: 0 0 0 1px #0f9d6b inset;
 }
 .detail-card--editable .detail-edit-tag {
   position: absolute;
