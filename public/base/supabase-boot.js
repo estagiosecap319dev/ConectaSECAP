@@ -5,6 +5,7 @@ const APP_SCRIPTS = [
   'base/import-semantics.js',
   'bi/bi-presentation.js',
   'base/app.js',
+  'componentes/first-use-tutorial.js',
   'base/upgrade.js',
   'projetos/templates.js',
   'bi/visual-builder.js',
@@ -1016,6 +1017,7 @@ async function bootCloud(config) {
   loadingStep('Verificando seu acesso…', 35);
   const existing = await sb.auth.getUser();
   window.SECAP_ACTOR_ID = existing.data?.user?.id || '';
+  window.SECAP_TUTORIAL_SEEN = existing.data?.user?.user_metadata?.secap_tutorial_seen === true;
   let email = '';
   let active = false;
   if (existing.data?.user && !existing.error) {

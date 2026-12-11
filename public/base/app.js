@@ -39,6 +39,7 @@ const paths = {
   money: 'M12 2v20 M17 6H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8H6',
   menu: 'M3 5h18 M3 12h18 M3 19h18',
   logout: 'M9 3H3v18h6 M10 12h12 M17 7l5 5-5 5',
+  help: 'M9.1 9a3 3 0 1 1 5.2 2c-1.3 1.1-2.3 1.7-2.3 3.5 M12 18h.01 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
   trash: 'M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
@@ -602,7 +603,9 @@ function render() {
       .map(nav)
       .join(
         ''
-      )}<div class="sidebarfooter"><b><span class="dot"></span> Portal de gestão</b><span>Uma gestão conectada à cidade.</span><button class="nav" style="padding-left:0;margin-top:15px" onclick="logout()">${icon(
+      )}<div class="sidebarfooter"><b><span class="dot"></span> Portal de gestão</b><span>Uma gestão conectada à cidade.</span><button class="nav" style="padding-left:0;margin-top:15px" onclick="startSECAPTutorial()">${icon(
+      'help'
+    )} Fazer tutorial</button><button class="nav" style="padding-left:0;margin-top:8px" onclick="logout()">${icon(
       'logout'
     )} Sair do portal</button></div></aside><main class="main"><header><div class="crumb"><button class="mobilemenu iconbtn" aria-label="Abrir menu" onclick="$('#sidebar').classList.toggle('open')">${icon(
       'menu'

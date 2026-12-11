@@ -1,0 +1,69 @@
+.tutorial-welcome .eyebrow,
+.tutorial-content .eyebrow {
+  display: inline-block;
+  color: var(--color-accent-2, #f37021);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.tutorial-welcome h3,
+.tutorial-content h3 {
+  margin: 8px 0 10px;
+  color: var(--color-primary, #002f47);
+  font-size: 21px;
+}
+
+.tutorial-welcome p,
+.tutorial-content p {
+  margin: 0;
+  color: var(--color-muted, #66737c);
+  line-height: 1.7;
+}
+
+.tutorial-progress {
+  height: 6px;
+  margin: 0 0 24px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef1;
+}
+
+.tutorial-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #268c48, #00a3d7);
+  transition: width 180ms ease;
+}
+
+.tutorial-step-count {
+  margin: 0 auto 0 12px;
+  color: var(--color-muted, #66737c);
+  font-size: 12px;
+}
+
+.tutorial-nav {
+  color: #d8e8ee !important;
+  font-size: 12px;
+}
+
+.tutorial-nav:hover {
+  color: #fff !important;
+  background: #ffffff12 !important;
+}
+
+@media (max-width: 520px) {
+  #modal .dialogfoot .tutorial-step-count {
+    order: 3;
+    width: 100%;
+    margin: 2px 0 0;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-progress span {
+    transition: none;
+  }
+}
