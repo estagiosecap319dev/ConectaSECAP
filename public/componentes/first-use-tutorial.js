@@ -128,14 +128,7 @@ function secapTutorialSteps() {
       description: 'Administradores encontram aqui as ferramentas de gestão e configuração do sistema.',
     },
   ];
-  return [
-    {
-      id: 'welcome',
-      title: 'Como usar o tutorial',
-      description: 'As próximas etapas apresentam as áreas principais do ConectaSECAP disponíveis para o seu perfil. Use “Prosseguir” para avançar e “Voltar” para rever uma etapa.',
-    },
-    ...areas.filter((area) => secapCanOpenTutorialArea(area.id)),
-  ];
+  return areas.filter((area) => secapCanOpenTutorialArea(area.id));
 }
 
 function startSECAPTutorial() {
@@ -143,21 +136,83 @@ function startSECAPTutorial() {
   if (!secapTutorialChoice()) void saveSECAPTutorialChoice('reopened');
   secapWelcomeOpen = false;
   secapTutorialStep = 0;
+  closeModal();
   renderSECAPTutorialStep();
 }
 
 function renderSECAPTutorialStep() {
   const steps = secapTutorialSteps();
-  const index = Math.min(secapTutorialStep, steps.length - 1);
+  if (!steps.length) return endSECAPTutorial();
+  const index = Math.max(0, Math.min(secapTutorialStep, steps.length - 1));
+  secapTutorialStep = index;
   const step = steps[index];
   const progress = Math.round(((index + 1) / steps.length) * 100);
   const last = index === steps.length - 1;
-  const footer = `${index ? '<button class="btn" type="button" onclick="previousSECAPTutorialStep()">Voltar</button>' : '<button class="btn" type="button" onclick="endSECAPTutorial()">Encerrar tutorial</button>'}<span class="tutorial-step-count">Etapa ${index + 1} de ${steps.length}</span><button class="btn primary" type="button" onclick="${last ? 'endSECAPTutorial()' : 'nextSECAPTutorialStep()'}">${last ? 'Concluir' : 'Prosseguir'}</button>`;
-  modal(
-    'Tutorial do ConectaSECAP',
-    `<div class="tutorial-content"><div class="tutorial-progress" role="progressbar" aria-label="Progresso do tutorial" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${index + 1}"><span style="width:${progress}%"></span></div><span class="eyebrow">ETAPA ${index + 1} DE ${steps.length}</span><h3>${esc(step.title)}</h3><p>${esc(step.description)}</p></div>`,
-    footer
-  );
+  window.removeEventListener('resize', positionSECAPTour);
+  document.removeEventListener('scroll', positionSECAPTour, true);
+  document.removeEventListener('keydown', secapTourKeydown);
+  go(step.id);
+  if (window.matchMedia('(max-width: 720px)').matches)
+    document.getElementById('sidebar')?.classList.add('open');
+  let root = document.getElementById('secapTourRoot');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'secapTourRoot';
+    document.body.appendChild(root);
+  }
+  root.innerHTML = `<div class="secap-tour-scrim" aria-hidden="true"></div><div class="secap-tour-spotlight" aria-hidden="true"></div><section class="secap-tour-card" role="dialog" aria-modal="true" aria-labelledby="secapTourTitle" aria-describedby="secapTourDescription"><div class="secap-tour-progress" role="progressbar" aria-label="Progresso do tutorial" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${index + 1}"><span style="width:${progress}%"></span></div><span class="eyebrow">CONHEÇA O SISTEMA · ${index + 1} DE ${steps.length}</span><h2 id="secapTourTitle">${esc(step.title)}</h2><p id="secapTourDescription">${esc(step.description)}</p><div class="secap-tour-actions">${index ? '<button class="btn" type="button" onclick="previousSECAPTutorialStep()">Voltar</button>' : '<button class="btn" type="button" onclick="endSECAPTutorial()">Encerrar</button>'}<button class="btn primary" type="button" onclick="${last ? 'endSECAPTutorial()' : 'nextSECAPTutorialStep()'}">${last ? 'Concluir' : 'Prosseguir'}</button></div></section>`;
+  positionSECAPTour();
+  requestAnimationFrame(() => root.querySelector('.secap-tour-actions button:last-child')?.focus());
+  window.addEventListener('resize', positionSECAPTour);
+  document.addEventListener('scroll', positionSECAPTour, true);
+  document.addEventListener('keydown', secapTourKeydown);
+}
+
+function positionSECAPTour() {
+  const root = document.getElementById('secapTourRoot');
+  const step = secapTutorialSteps()[secapTutorialStep];
+  if (!root || !step) return;
+  const target = document.querySelector(`[data-tutorial-target="${step.id}"]`);
+  const spotlight = root.querySelector('.secap-tour-spotlight');
+  const card = root.querySelector('.secap-tour-card');
+  if (!target || !spotlight || !card) return;
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const rect = target.getBoundingClientRect();
+  const pad = 5;
+  spotlight.style.left = `${Math.max(4, rect.left - pad)}px`;
+  spotlight.style.top = `${Math.max(4, rect.top - pad)}px`;
+  spotlight.style.width = `${rect.width + pad * 2}px`;
+  spotlight.style.height = `${rect.height + pad * 2}px`;
+  const cardRect = card.getBoundingClientRect();
+  const gap = 16;
+  let left;
+  let top;
+  let placement;
+  if (window.innerWidth > 760 && rect.right + cardRect.width + gap < window.innerWidth - 12) {
+    placement = 'right';
+    left = rect.right + gap;
+    top = Math.max(12, Math.min(rect.top - 18, window.innerHeight - cardRect.height - 12));
+  } else {
+    left = Math.max(12, Math.min(rect.left + rect.width / 2 - cardRect.width / 2, window.innerWidth - cardRect.width - 12));
+    if (rect.bottom + cardRect.height + 28 < window.innerHeight) {
+      placement = 'bottom';
+      top = rect.bottom + 20;
+    } else {
+      placement = 'top';
+      top = Math.max(12, rect.top - cardRect.height - 20);
+    }
+  }
+  card.dataset.placement = placement;
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+  card.style.setProperty('--tour-arrow-x', `${Math.max(16, Math.min(rect.left + rect.width / 2 - left, cardRect.width - 16))}px`);
+  card.style.setProperty('--tour-arrow-y', `${Math.max(16, Math.min(rect.top + rect.height / 2 - top, cardRect.height - 16))}px`);
+}
+
+function secapTourKeydown(event) {
+  if (event.key === 'Escape') endSECAPTutorial();
+  else if (event.key === 'ArrowRight') nextSECAPTutorialStep();
+  else if (event.key === 'ArrowLeft') previousSECAPTutorialStep();
 }
 
 function nextSECAPTutorialStep() {
@@ -173,7 +228,12 @@ function previousSECAPTutorialStep() {
 function endSECAPTutorial() {
   void saveSECAPTutorialChoice('completed');
   secapWelcomeOpen = false;
-  closeModal();
+  document.getElementById('secapTourRoot')?.remove();
+  window.removeEventListener('resize', positionSECAPTour);
+  document.removeEventListener('scroll', positionSECAPTour, true);
+  document.removeEventListener('keydown', secapTourKeydown);
+  if (window.matchMedia('(max-width: 720px)').matches)
+    document.getElementById('sidebar')?.classList.remove('open');
 }
 
 maybeShowSECAPWelcome();

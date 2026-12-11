@@ -1,5 +1,5 @@
 .tutorial-welcome .eyebrow,
-.tutorial-content .eyebrow {
+.secap-tour-card .eyebrow {
   display: inline-block;
   color: var(--color-accent-2, #f37021);
   font-size: 11px;
@@ -7,40 +7,16 @@
   letter-spacing: 0.08em;
 }
 
-.tutorial-welcome h3,
-.tutorial-content h3 {
+.tutorial-welcome h3 {
   margin: 8px 0 10px;
   color: var(--color-primary, #002f47);
   font-size: 21px;
 }
 
-.tutorial-welcome p,
-.tutorial-content p {
+.tutorial-welcome p {
   margin: 0;
   color: var(--color-muted, #66737c);
   line-height: 1.7;
-}
-
-.tutorial-progress {
-  height: 6px;
-  margin: 0 0 24px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e8eef1;
-}
-
-.tutorial-progress span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #268c48, #00a3d7);
-  transition: width 180ms ease;
-}
-
-.tutorial-step-count {
-  margin: 0 auto 0 12px;
-  color: var(--color-muted, #66737c);
-  font-size: 12px;
 }
 
 .tutorial-nav {
@@ -53,17 +29,139 @@
   background: #ffffff12 !important;
 }
 
+#secapTourRoot {
+  position: fixed;
+  z-index: 1000001;
+  inset: 0;
+  pointer-events: none;
+}
+
+.secap-tour-scrim {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.secap-tour-spotlight {
+  position: fixed;
+  z-index: 1;
+  border: 2px solid #f37021;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgb(0 29 45 / 72%);
+  pointer-events: none;
+  transition: left 180ms ease, top 180ms ease, width 180ms ease, height 180ms ease;
+}
+
+.secap-tour-card {
+  position: fixed;
+  z-index: 2;
+  width: min(370px, calc(100vw - 24px));
+  padding: 21px 22px 17px;
+  border: 1px solid #e1e8ec;
+  border-top: 4px solid #00a3d7;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgb(0 24 38 / 28%);
+  color: #202a30;
+  pointer-events: auto;
+  animation: secap-tour-enter 160ms ease-out;
+}
+
+.secap-tour-card::before {
+  position: absolute;
+  width: 0;
+  height: 0;
+  content: '';
+}
+
+.secap-tour-card[data-placement='right']::before {
+  top: var(--tour-arrow-y, 25px);
+  left: -10px;
+  border-top: 9px solid transparent;
+  border-right: 9px solid #fff;
+  border-bottom: 9px solid transparent;
+}
+
+.secap-tour-card[data-placement='bottom']::before {
+  top: -10px;
+  left: var(--tour-arrow-x, 50%);
+  border-right: 9px solid transparent;
+  border-bottom: 9px solid #00a3d7;
+  border-left: 9px solid transparent;
+  transform: translateX(-50%);
+}
+
+.secap-tour-card[data-placement='top']::before {
+  bottom: -10px;
+  left: var(--tour-arrow-x, 50%);
+  border-top: 9px solid #fff;
+  border-right: 9px solid transparent;
+  border-left: 9px solid transparent;
+  transform: translateX(-50%);
+}
+
+.secap-tour-card h2 {
+  margin: 7px 0 9px;
+  color: var(--color-primary, #002f47);
+  font-size: 19px;
+}
+
+.secap-tour-card p {
+  margin: 0;
+  color: var(--color-muted, #66737c);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.secap-tour-progress {
+  height: 5px;
+  margin: 0 0 17px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef1;
+}
+
+.secap-tour-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #268c48, #00a3d7);
+  transition: width 180ms ease;
+}
+
+.secap-tour-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.secap-tour-actions .btn {
+  min-height: 38px;
+  font-size: 12px;
+}
+
+@keyframes secap-tour-enter {
+  from { opacity: 0; transform: translateY(5px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (max-width: 520px) {
-  #modal .dialogfoot .tutorial-step-count {
-    order: 3;
-    width: 100%;
-    margin: 2px 0 0;
-    text-align: center;
+  .secap-tour-card {
+    padding: 18px 17px 15px;
+  }
+
+  .secap-tour-actions .btn {
+    padding: 9px 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-progress span {
+  .secap-tour-card,
+  .secap-tour-progress span,
+  .secap-tour-spotlight {
     transition: none;
+    animation: none;
   }
 }

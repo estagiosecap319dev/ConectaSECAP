@@ -661,13 +661,13 @@ function nav([id, n, i]) {
     const open = isProjectsMenuOpen();
     return `<div class="nav-group ${open ? 'open' : ''}"><button class="nav nav-folder ${
       tab === 'projects' && !projectId ? 'active' : ''
-    } ${tab === 'projects' ? 'in-section' : ''}" aria-expanded="${open}" aria-controls="projectsSubmenu" onclick="toggleProjectsMenu()">${icon(
+    } ${tab === 'projects' ? 'in-section' : ''}" data-tutorial-target="projects" aria-expanded="${open}" aria-controls="projectsSubmenu" onclick="toggleProjectsMenu()">${icon(
       i
     )}<span>${n}</span><em>${visible().length}</em><b class="nav-chevron" aria-hidden="true">${icon(
       'down'
     )}</b></button>${open ? projectsSubmenu() : ''}</div>`;
   }
-  return `<button class="nav ${tab === id ? 'active' : ''}" onclick="${
+  return `<button class="nav ${tab === id ? 'active' : ''}" data-tutorial-target="${id}" onclick="${
     id === 'solicitacoes' ? 'openSolicitacoes()' : id === 'okrs' ? 'openOKRs()' : `go('${id}')`
   }">${icon(i)}<span>${n}</span>${
     id === 'admin' && accessPending() ? `<em>${accessPending()}</em>` : ''
