@@ -1491,18 +1491,24 @@ body.menu-collapsed .sidebar-resizer {
 .admin-bell-kind.is-reuniao { background: #fff1e6; color: #c2550c; }
 
 /* Visualização da obra: campos que o usuário pode editar */
-.detail-card.detail-card--editable {
-  position: relative;
+.detail-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.detail-card-heading label {
+  min-width: 0;
+  margin: 0 !important;
+  overflow-wrap: anywhere;
 }
 .detail-card--editable .detail-edit-tag {
-  position: absolute;
-  top: 8px;
-  right: 10px;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  white-space: nowrap;
   color: #08734f;
   font-size: 10.5px;
   font-weight: 700;

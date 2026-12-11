@@ -2386,8 +2386,7 @@ editRecord = function (pid, rid = '') {
                 const canEditThis = viewAllowed !== null && viewAllowed.includes(String(f.id));
                 return `
                 <div class="detail-card${canEditThis ? ' detail-card--editable' : ''}"${canEditThis ? ' title="Você pode editar este campo em Editar dados"' : ''}>
-                  ${canEditThis ? `<span class="detail-edit-tag">${icon('edit')} Você pode editar</span>` : ''}
-                  <label>${esc(f.name)}</label>
+                  <div class="detail-card-heading"><label>${esc(f.name)}</label>${canEditThis ? `<span class="detail-edit-tag">${icon('edit')} Você pode editar</span>` : ''}</div>
                   <div class="val">${displayVal || '—'}</div>
                 </div>
               `;
