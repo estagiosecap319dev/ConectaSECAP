@@ -18,7 +18,7 @@ function customizeBuiltinContainerDraft() {
   b.project=layoutProject()?.id||(visible().length===1?visible()[0].id:'@visible');b.followFilters=true;b.customized=true;
   b.metric||=defaults.metric;b.chart||=defaults.chart;b.fields||=defaults.fields;
   b.model=defaultContainerModel(p);b.color||='#003856';
-  const title=importHeaderKey(b.title);
+  const title=importHeaderKey(pageBlueprints.get(containerDraft.scope)?.blocks.find(x=>x.id===b.id)?.title||b.title);
   b.type=/fisico|compar/.test(title)?'comparison':/maiores|ranking/.test(title)?'ranking':/origem|captacao/.test(title)?'funding':/janela|linha.*entrega/.test(title)?'deadlines':/por.*etapa|distribu|investimento.*etapa/.test(title)?'distribution':'metric';
   if(b.type==='metric') {
     const candidates=(p?.fields||[]).filter(f=>['number','currency'].includes(f.type));
@@ -29,7 +29,7 @@ function customizeBuiltinContainerDraft() {
   }
   renderContainerModal();
 }
-function restoreBuiltinContainerDraft(){if(!containerDraft)return;readContainerForm();containerDraft.block.customized=false;renderContainerModal()}
+function restoreBuiltinContainerDraft(){if(!containerDraft)return;readContainerForm();const b=containerDraft.block;b.customized=false;delete b.quickKind;delete b.quickField;delete b.sourceMappings;delete b.sourceLabel;renderContainerModal()}
 function readContainerModel(b,d) {
   if(!containerModelTypes.includes(b.type)||!d.has('modelPrimary'))return;
   b.model={primary:d.get('modelPrimary')||'',secondary:d.get('modelSecondary')||'',group:d.get('modelGroup')||'',date:d.get('modelDate')||'',start:d.get('modelStart')||'',agg:d.get('modelAgg')||'sum',format:d.get('modelFormat')||'number',limit:Math.max(1,Math.min(50,Number(d.get('modelLimit'))||10))};

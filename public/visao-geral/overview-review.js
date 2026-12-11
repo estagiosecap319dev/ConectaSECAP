@@ -558,11 +558,11 @@ function saveSimpleContainer() {
 }
 function openAdvancedSimpleContainer() {readSimpleContainer();const d=simpleContainerDraft;simpleContainerDraft=null;editPageContainerBeforeSimple(d?.id||'');if(containerDraft?.block){delete containerDraft.block.quickKind;delete containerDraft.block.quickField;}}
 const layoutControlsBeforeSimple=layoutControls;
-layoutControls=function(){return layoutControlsBeforeSimple().replace('onclick="editPageContainer()"','onclick="openSimpleContainer()"');};
+layoutControls=function(){return tab==='bi'?layoutControlsBeforeSimple():layoutControlsBeforeSimple().replace('onclick="editPageContainer()"','onclick="openSimpleContainer()"');};
 const editPageContainerBeforeSimple=editPageContainer;
-editPageContainer=function(id='',parentId=''){const b=id?findPageBlock(getPageLayout().blocks,id)?.block:null;if(b?.quickKind&&!parentId)return openSimpleContainer(id);return editPageContainerBeforeSimple(id,parentId);};
+editPageContainer=function(id='',parentId=''){const b=id?findPageBlock(getPageLayout().blocks,id)?.block:null;if(b?.quickKind&&!parentId&&!(tab==='bi'&&b.builtin))return openSimpleContainer(id);return editPageContainerBeforeSimple(id,parentId);};
 const customizeBuiltinBeforeSimple=customizeBuiltinContainerDraft;
-customizeBuiltinContainerDraft=function(){if(!containerDraft)return;readContainerForm();const d=containerDraft;containerDraft=null;openSimpleContainer(d.id,d.block);};
+customizeBuiltinContainerDraft=function(){if(!containerDraft)return;if(tab==='bi')return customizeBuiltinBeforeSimple();readContainerForm();const d=containerDraft;containerDraft=null;openSimpleContainer(d.id,d.block);};
 const renderCustomContainerBeforeSimple=renderCustomContainer;
 renderCustomContainer=function(b,depth=0) {
   if(b.quickKind==='quality'){const report=overviewReview(visible().filter(p=>b.project==='@visible'||p.id===b.project));return `<article class="visual-kpi container-metric" role="button" tabindex="0" onclick="openOverviewReview('all','${esc(b.project||'@visible')}')" onkeydown="if(event.key==='Enter')openOverviewReview('all','${esc(b.project||'@visible')}')"><div class="visual-kpi-head"><span>${esc(b.title)}</span>${icon('shield')}</div><strong>${report.works}</strong><small>Obras com apontamentos para conferir</small></article>`;}

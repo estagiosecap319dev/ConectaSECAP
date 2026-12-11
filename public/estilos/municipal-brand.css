@@ -41,3 +41,20 @@
 .login .loginart h1{max-width:520px!important;font-size:clamp(32px,3vw,44px)!important;line-height:1.18!important;letter-spacing:-.5px!important;margin:16px 0 32px!important}
 .login .loginart p{max-width:440px!important;font-size:clamp(15px,1.2vw,18px)!important;line-height:1.7!important}
 @media(max-width:720px){.login .loginart{justify-content:flex-start!important;padding-top:210px!important;padding-bottom:56px!important}.login .loginart h1{font-size:32px!important;max-width:390px!important}.login .loginart p{max-width:390px!important}}
+
+/* Reserva uma faixa exclusiva para o botão X, inclusive no desktop. */
+.sidebar .brand{
+  align-items:center!important;
+  justify-content:center!important;
+  padding:64px 8px 12px!important;
+  min-height:0!important;
+  margin-bottom:0!important;
+}
+.sidebar .brand img.brand-logo{
+  flex:0 1 240px!important;
+  width:240px!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+}

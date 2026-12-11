@@ -316,15 +316,15 @@ async function handleApi(sb, path, init, search = '') {
   if (path === '/api/account-requests/bi-access' && method === 'POST') {
     const d = await readBody(init);
     const id = Number(d.id);
-    if (!Number.isSafeInteger(id) || id < 1 || typeof d.allowed !== 'boolean') {
+    if (!Number.isSafeInteger(id) || id < 1 || (typeof d.allowed !== 'boolean' || typeof d.editable !== 'boolean' || (!d.allowed && d.editable))) {
       return jsonResponse(400, { error: 'Usuário ou permissão inválida.' });
     }
-    const result = await sb.rpc('admin_set_bi_access', { request_id: id, allowed: d.allowed });
+    const result = await sb.rpc('admin_set_bi_access_mode', { request_id: id, allowed: d.allowed, editable: d.editable });
     if (result.error) return jsonResponse(400, { error: result.error.message });
     if (!result.data) {
       return jsonResponse(404, { error: 'Usuário não encontrado ou ainda sem acesso aprovado.' });
     }
-    return jsonResponse(200, { ok: true, allowed: d.allowed });
+    return jsonResponse(200, { ok: true, allowed: d.allowed, editable: d.editable });
   }
   if (path === '/api/account-requests/obras-access' && method === 'POST') {
     return updateObrasAccess(sb, await readBody(init));
@@ -531,6 +531,7 @@ async function listRequests(sb) {
       ...item,
       ...(scopes.data || []).find((x) => Number(x.request_id) === Number(item.id)),
       bi_access: biList.find((x) => Number(x.request_id) === Number(item.id))?.bi_access !== false,
+      bi_edit: biList.find((x) => Number(x.request_id) === Number(item.id))?.bi_edit !== false,
     })),
   });
 }
@@ -1034,6 +1035,7 @@ async function bootCloud(config) {
           name: profile.data.name || email,
           email,
           job_title: profile.data.job_title || 'Usuário',
+          bi_edit: profile.data.bi_access !== false && profile.data.bi_edit !== false,
           obras_access: profile.data.obras_access === 'editar' ? 'editar' : 'visualizar',
           role: 'Administrador',
           status: 'Ativo',

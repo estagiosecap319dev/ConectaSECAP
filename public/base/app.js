@@ -142,8 +142,10 @@ const isViewOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.obras_acce
 const canSeeBI = () => isSysAdmin() || !!me()?.tabs.includes('bi');
 // Pode criar/excluir projetos, termos e modelos (administrador ou usuário aprovado com edição).
 const canManage = () => isSysAdmin();
+const biReadOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.bi_edit === false;
 const canEdit = (p) =>
   !!p &&
+  !(tab === 'bi' && biReadOnly()) &&
   !isViewOnly() &&
   (!window.SECAP_MEMBER ||
     window.SECAP_MEMBER.project_scope === 'all' ||
@@ -335,6 +337,7 @@ const navs = [
   ['profile', 'Meu perfil', 'user'],
   ['notes', 'Minhas anotações', 'note'],
   ['solicitacoes', 'Solicitações', 'link'],
+  ['okrs', 'Gestão de OKRs', 'link'],
   ['history', 'Auditoria', 'history'],
   ['admin', 'Administração', 'shield'],
 ];
@@ -357,6 +360,10 @@ function openSolicitacoes() {
   const url = solicitacoesUrl();
   if (!url) return notify('O link das Solicitações ainda não foi configurado.');
   window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function openOKRs() {
+  window.open('https://gerempegoiania-max.github.io/okr-secap/', '_blank', 'noopener,noreferrer');
 }
 
 function go(t, id = '') {
@@ -577,7 +584,7 @@ function render() {
   }
   const u = me(),
     allowed = (n) =>
-      ['profile', 'notes', 'solicitacoes'].includes(n) ||
+      ['profile', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
       (['admin', 'history', 'weekly'].includes(n)
         ? isSysAdmin()
         : n === 'bi'
@@ -658,7 +665,7 @@ function nav([id, n, i]) {
     )}</b></button>${open ? projectsSubmenu() : ''}</div>`;
   }
   return `<button class="nav ${tab === id ? 'active' : ''}" onclick="${
-    id === 'solicitacoes' ? 'openSolicitacoes()' : `go('${id}')`
+    id === 'solicitacoes' ? 'openSolicitacoes()' : id === 'okrs' ? 'openOKRs()' : `go('${id}')`
   }">${icon(i)}<span>${n}</span>${
     id === 'admin' && accessPending() ? `<em>${accessPending()}</em>` : ''
   }</button>`;

@@ -448,3 +448,19 @@
 }
 
 .work-owner-list {display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%;padding:9px 0 2px;border:0;background:transparent;text-align:left;cursor:pointer;color:#003247}.work-owner-list:disabled {opacity:1;cursor:default}.work-owner-chip {display:flex;align-items:center;gap:4px;max-width:100%;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.work-owner-chip>span{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:24px;height:24px;border-radius:50%;background:#e6eef3;font-size:9px;font-weight:700}.work-owner-extra{font-size:11px;padding:3px;border-radius:12px;background:#e6eef3}.work-owner-missing{font-size:11px;color:#97500b;border:1px dashed #d5a663;padding:5px 7px;border-radius:6px}.work-owner-inline{padding:16px;margin-top:14px}.work-owner-choose{margin-top:7px;font-size:12px}#workOwnersError{color:#b42318}.work-owner-list:focus-visible{outline:2px solid #007EFF;outline-offset:2px}
+
+/* Espaço de inserção durante o arraste; o layout normal permanece intacto. */
+.trello-board .kanban.tcard.kanban-source-hidden {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.trello-board .kanban-drop-placeholder {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 2px dashed #7894a8;
+  border-radius: 8px;
+  background: #7894a81a;
+  pointer-events: none;
+}
+.trello-board .kanban-empty-hidden { display: none; }

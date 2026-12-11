@@ -129,6 +129,7 @@ function setBiSavedViews(pid, views) {
 }
 
 function openSaveBiViewModal(pid) {
+  if (biReadOnly()) return;
   const activeCount = Object.keys(biCrossFilters).length + (query ? 1 : 0) + (filterStatus ? 1 : 0);
   if (!activeCount) {
     return notify('Aplique ao menos um filtro ou clique em um gráfico antes de salvar uma visão.');
@@ -148,6 +149,7 @@ function openSaveBiViewModal(pid) {
 }
 
 function saveCurrentBiView(pid) {
+  if (biReadOnly()) return;
   const form = $('#saveBiViewForm');
   const name = String(form?.elements.viewName?.value || '').trim();
   if (!name) return;
@@ -177,6 +179,7 @@ function applyBiSavedView(pid, viewId) {
 }
 
 function deleteBiSavedView(pid, viewId) {
+  if (biReadOnly()) return;
   const views = getBiSavedViews(pid).filter((v) => v.id !== viewId);
   setBiSavedViews(pid, views);
   render();
@@ -199,12 +202,12 @@ function renderBiSavedViewsBar(p) {
             (v.filterStatus || '') === (filterStatus || '');
           return `<span class="bi-view-pill ${isCurrent ? 'active' : ''}">
             <button type="button" class="bi-view-apply" onclick="applyBiSavedView('${p.id}','${v.id}')">${esc(v.name)}</button>
-            <button type="button" class="bi-view-del" title="Excluir visão" aria-label="Excluir visão ${esc(v.name)}" onclick="deleteBiSavedView('${p.id}','${v.id}')">${icon('close')}</button>
+            <button type="button" class="bi-view-del" ${biReadOnly() ? 'hidden' : ''} title="Excluir visão" aria-label="Excluir visão ${esc(v.name)}" onclick="deleteBiSavedView('${p.id}','${v.id}')">${icon('close')}</button>
           </span>`;
         })
         .join('')}
       ${
-        hasActiveFilters
+        hasActiveFilters && !biReadOnly()
           ? `<button type="button" class="btn sm bi-view-save-btn" onclick="openSaveBiViewModal('${p.id}')">${icon('plus')} Salvar filtros atuais como visão</button>`
           : ''
       }
@@ -565,7 +568,7 @@ function visualOptions(p, rs, c, d) {
   const fmt = (v) => formatVisual(v, d.format),
     cats = d.groups.map((g) => g.name),
     labels = cats.map((v) => visualLabel(p, c, v)),
-    colors = (d.stacked ? d.names : cats).map((n, i) => semanticVisualColor(n, i, c.palette)),
+    colors = (d.stacked ? d.names : cats).map((n, i) => biCustomColor(c, n, semanticVisualColor(n, i, c.palette))),
     is100 = ['stacked100', 'stacked100_h'].includes(c.type),
     base = {
       animationDuration: 280,
@@ -577,45 +580,66 @@ function visualOptions(p, rs, c, d) {
       },
       aria: { enabled: false },
       tooltip: {
-        trigger: ['donut', 'pie', 'treemap', 'funnel', 'gauge', 'heatmap', 'radar'].includes(c.type)
-          ? 'item'
-          : 'axis',
-        renderMode: 'richText',
+        trigger: ['donut', 'pie', 'treemap', 'funnel', 'gauge', 'heatmap', 'radar'].includes(c.type) ? 'item' : 'axis',
+        renderMode: 'html',
         confine: true,
+        enterable: true,
         z: 10,
+        padding: 0,
         backgroundColor: '#fff',
         borderColor: '#dce6ec',
-        textStyle: { color: '#294e63', fontSize: 11 },
+        borderWidth: 1,
+        textStyle: { color: '#294e63', fontSize: 12 },
+        extraCssText: 'border-radius:8px;box-shadow:0 5px 20px rgba(0,47,71,.15);max-width: min(360px, 85vw);',
         formatter: (params) => {
-          if (c.type === 'heatmap') {
-            const [xi, yi, val] = params.value || [];
-            return `${labels[xi] || ''} · ${d.names[yi] || ''}\n${formatVisual(val, d.format, false)}`;
-          }
-          if (c.type === 'radar') {
-            return cats
-              .map(
-                (cat, idx) =>
-                  `${visualLabel(p, c, cat)}: ${formatVisual(params.value?.[idx], d.format, false)}`
-              )
-              .join('\n');
-          }
-          if (c.type === 'waterfall' && Array.isArray(params)) {
-            const bar = params[1];
-            if (!bar || bar.value === '-') return '';
-            return `${bar.name}\n${formatVisual(bar.value, d.format, false)}`;
-          }
           const items = Array.isArray(params) ? params : [params];
-          return items
-            .map((v) => {
-              const n = v.name || '';
-              let value = v.value;
-              if (is100 && typeof v.dataIndex === 'number') {
-                const seriesIndex = v.seriesIndex || 0;
-                value = d.matrix[seriesIndex]?.[v.dataIndex];
-              }
-              return `${visualLabel(p, c, n)}${d.stacked || c.type === 'combo' ? ' · ' + v.seriesName : ''}\n${formatVisual(value, d.format, false)}${v.percent != null ? ' · ' + v.percent.toLocaleString('pt-BR') + '%' : ''}`;
-            })
-            .join('\n\n');
+          const first = items[0];
+          if (!first) return '';
+          const additive = ['count', 'sum'].includes(c.agg);
+          const number = v => v != null && v !== '-' && Number.isFinite(Number(v));
+          const pct = v => Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + '%';
+          const measure = (v, format = d.format, agg = c.agg) => formatVisual(v, format, false) + (agg === 'count' && number(v) ? (Number(v) === 1 ? ' registro' : ' registros') : '');
+          const dot = color => typeof color === 'string' && /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#7997a8';
+          let title = first.axisValueLabel || first.name || c.title || 'Detalhes';
+          let rows = [], total = null;
+          const add = (label, value, color, percent = null, format = d.format, agg = c.agg) => {
+            rows.push({label, value: measure(value, format, agg), color: dot(color), percent});
+          };
+          if (c.type === 'heatmap') {
+            const [xi, yi, val] = first.value || [];
+            title = labels[xi] || c.title;
+            add(d.names[yi] || 'Valor', val, first.color);
+          } else if (c.type === 'radar') {
+            title = c.title;
+            cats.forEach((cat, idx) => add(visualLabel(p,c,cat), first.value?.[idx], first.color));
+          } else if (c.type === 'waterfall') {
+            const bar = items.find(v => v.seriesIndex !== 0 && number(v.value));
+            if (!bar) return '';
+            title = bar.name;
+            add(bar.seriesName, bar.seriesIndex === 2 ? -Number(bar.value) : bar.value, bar.color);
+          } else if (d.stacked && c.type !== 'combo') {
+            const idx = first.dataIndex;
+            title = labels[idx] || title;
+            const active = items.map(v => ({v, raw: d.matrix[v.seriesIndex]?.[idx]}));
+            const valid = active.filter(x => number(x.raw));
+            const sum = valid.reduce((a,x) => a + Number(x.raw), 0);
+            const composition = (additive || is100) && sum > 0 && valid.every(x => Number(x.raw) >= 0);
+            valid.filter(x => Number(x.raw) !== 0).forEach(({v,raw}) => add(v.seriesName, raw, v.color, composition ? pct(Number(raw)/sum*100) : null));
+            active.filter(x => !number(x.raw)).forEach(({v,raw}) => add(v.seriesName, raw, v.color));
+            if (additive && valid.length) total = measure(sum);
+            if (!rows.length) add('Valor', valid.length ? 0 : null, first.color);
+          } else if (c.type === 'combo') {
+            items.forEach(v => {
+              const second = v.seriesIndex === 1;
+              const format = second ? (p.fields.find(f => f.id === c.value2)?.type === 'currency' ? 'currency' : 'number') : d.format;
+              add(v.seriesName, v.value, v.color, null, format, second ? c.agg2 || 'sum' : c.agg);
+            });
+          } else {
+            title = visualLabel(p,c,title);
+            items.forEach(v => add(c.agg === 'count' ? 'Quantidade' : (aggregationNames[c.agg] || 'Valor'), v.value, v.color, v.percent != null ? pct(v.percent) : null));
+          }
+          const body = rows.map(r => `<div style="display:flex;align-items:baseline;gap:7px;padding:3px 0;line-height:1.35"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:${r.color}"></span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(String(r.label || 'Valor'))}</span><strong style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">${esc(r.value)}${r.percent ? ' · ' + esc(r.percent) : ''}</strong></div>`).join('');
+          return `<div style="padding:11px 13px;min-width:170px;max-width:330px;white-space:normal;font-family:inherit"><div style="font-weight:700;color:#003856;padding-bottom:7px;margin-bottom:3px;border-bottom:1px solid #e4edf2;overflow-wrap:anywhere">${esc(String(title))}</div><div style="max-height: min(300px, 45vh);overflow-y:auto">${body}</div>${total !== null ? `<div style="border-top:1px solid #e4edf2;margin-top:6px;padding-top:7px;display:flex;justify-content:space-between;gap:12px"><b>Total</b><strong>${esc(total)}</strong></div>` : ''}</div>`;
         },
       },
       legend: {
@@ -646,7 +670,7 @@ function visualOptions(p, rs, c, d) {
         radius: c.type === 'donut' ? ['52%', '73%'] : '73%',
         center: ['50%', '44%'],
         avoidLabelOverlap: true,
-        minAngle: 2,
+        minAngle: 0,
         itemStyle: {
           borderColor: '#fff',
           borderWidth: 3,
@@ -654,12 +678,20 @@ function visualOptions(p, rs, c, d) {
         },
         label: {
           show: !!c.labels,
-          formatter: (v) => `${v.name}\n${formatVisual(v.value, d.format)} · ${v.percent}%`,
+          formatter: (v) => v.value > 0 ? `${v.name}\n${formatVisual(v.value, d.format)} · ${v.percent}%` : '',
           fontSize: 10,
           lineHeight: 16,
           color: '#5a788b',
         },
         labelLine: { show: !!c.labels, length: 13, length2: 9 },
+        labelLayout: (params) => {
+          const name = d.groups[params.dataIndex]?.name;
+          const key = JSON.stringify([c.category, name]);
+          const pos = c.labelPositions?.[key];
+          return pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)
+            ? { x: `${pos.x * 100}%`, y: `${pos.y * 100}%`, align: pos.align, verticalAlign: pos.verticalAlign, draggable: !!c._labelEditor }
+            : { draggable: !!c._labelEditor };
+        },
         emphasis: { scaleSize: 5 },
         data: d.groups.map((g, i) => ({
           name: g.name,
@@ -708,7 +740,7 @@ function visualOptions(p, rs, c, d) {
         right: 0,
         bottom: 5,
         visibleMin: 10,
-        label: { show: true, formatter: (v) => v.name + '\n' + fmt(v.value), fontSize: 11 },
+        label: { show: !!c.labels, formatter: (v) => v.value > 0 ? v.name + '\n' + fmt(v.value) : '', fontSize: 11 },
         itemStyle: { borderColor: '#fff', borderWidth: 3, gapWidth: 3 },
         data: d.groups.map((g, i) => ({
           name: g.name,
@@ -731,8 +763,8 @@ function visualOptions(p, rs, c, d) {
         sort: c.order === 'asc' ? 'ascending' : c.order === 'desc' ? 'descending' : 'none',
         gap: 3,
         label: {
-          show: true,
-          position: c.labels ? 'inside' : 'right',
+          show: !!c.labels,
+          position: 'inside',
           formatter: (v) => `${v.name} (${fmt(v.value)})`,
           fontSize: 10,
           color: c.labels ? '#fff' : '#446b80',
@@ -1033,7 +1065,7 @@ function visualOptions(p, rs, c, d) {
           return {
             value: display,
             itemStyle: {
-              color: d.stacked ? colors[index] : semanticVisualColor(cats[i], i, c.palette),
+              color: d.stacked ? colors[index] : colors[i],
               borderRadius: d.stacked && !d.grouped ? 0 : horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0],
             },
           };
@@ -1056,7 +1088,7 @@ function visualOptions(p, rs, c, d) {
             color: d.stacked && !d.grouped ? '#fff' : '#446b80',
             formatter: (v) => {
               if (v.value == null) return '';
-              if (d.grouped && Number(v.value) === 0) return '';
+              if (d.stacked && Number(v.value) === 0) return '';
               if (is100) return Number(v.value) >= 7 ? Number(v.value).toFixed(0) + '%' : '';
               return fmt(v.value);
             },
@@ -1068,7 +1100,7 @@ function visualOptions(p, rs, c, d) {
       if (!d.stacked) base.legend.show = false;
     }
   }
-  return base;
+  return biImproveOptions(base, c, d);
 }
 function formatAxisMoney(n) {
   const v = Number(n);
@@ -1085,13 +1117,13 @@ function visualTable(p, c, d) {
   const hasSecond = c.type === 'combo' && d.matrix2;
   return `<details class="visual-data"><summary>Ver dados do gráfico ${icon('down')}</summary><div class="tablewrap"><table><thead><tr><th>${esc(biColumnName(p, c.category))}</th>${d.names.map((n) => `<th>${esc(d.stacked ? n : aggregationNames[c.agg])}</th>`).join('')}${hasSecond ? `<th>${esc(biColumnName(p, c.value2))}</th>` : ''}</tr></thead><tbody>${d.groups.map((g, i) => `<tr><td><button class="visual-data-filter" data-field="${esc(c.category)}" data-value="${esc(g.name)}" onclick="selectVisualFilter(this.dataset.field,this.dataset.value)">${esc(visualLabel(p, c, g.name))}</button></td>${d.matrix.map((row, j) => `<td>${d.stacked ? `<button class="visual-data-filter" data-field="${esc(c.category)}" data-value="${esc(g.name)}" data-series="${esc(c.series)}" data-segment="${esc(d.names[j])}" onclick="selectVisualFilter(this.dataset.field,this.dataset.value,this.dataset.series,this.dataset.segment)">${formatVisual(row[i], d.format, false)}</button>` : formatVisual(row[i], d.format, false)}</td>`).join('')}${hasSecond ? `<td>${formatVisual(d.matrix2[0][i], p.fields.find((f) => f.id === c.value2)?.type === 'currency' ? 'currency' : 'number', false)}</td>` : ''}</tr>`).join('')}</tbody></table></div></details>`;
 }
-function visualMount(p, rs, c, preview = false) {
+function visualMount(p, rs, c, preview = false, preparedData = null) {
   const id = 'echart_' + uid().replace(/[^\w]/g, ''),
-    d = visualData(p, rs, c);
+    d = preparedData || visualData(p, rs, c);
   if (d.error)
     return `<div class="visual-empty">${icon('chart')}<h3>${esc(c.title || 'Gráfico')}</h3><p>${esc(d.error)}</p></div>`;
   chartMounts.set(id, { p, rs, c, d, preview });
-  return `<div id="${id}" class="echart-canvas" role="img" aria-label="${esc(c.title)} · ${esc(visualTypes[c.type])}" style="height:${Number(c.height) || 315}px"></div>${preview ? '' : visualTable(p, c, d)}<div class="visual-caption">${esc(aggregationNames[c.agg])}${c.agg !== 'count' ? ' de ' + esc(biColumnName(p, c.value)) : ''} · ${d.groups.length} de ${d.full} categorias${d.groups.length < d.full ? ' · seleção limitada às categorias exibidas' : ''}${d.dateOmitted ? ' · ' + d.dateOmitted + ' registros sem data ficaram fora do gráfico' : ''}</div>`;
+  return `<div id="${id}" class="echart-canvas" role="img" aria-label="${esc(c.title)} · ${esc(visualTypes[c.type])}" style="height:${biChartHeight(c)}px; width:${biChartWidth(c)}%; margin-inline:auto; --bi-height:${biChartHeight(c)}px" data-bi-size="${c.height || c.widthPercent ? 'custom' : 'default'}"></div>${preview ? '' : visualTable(p, c, d)}<div class="visual-caption">${esc(aggregationNames[c.agg])}${c.agg !== 'count' ? ' de ' + esc(biColumnName(p, c.value)) : ''} · ${d.groups.length} de ${d.full} categorias${d.groups.length < d.full ? ' · seleção limitada às categorias exibidas' : ''}${d.dateOmitted ? ' · ' + d.dateOmitted + ' registros sem data ficaram fora do gráfico' : ''}</div>`;
 }
 function initVisualMounts() {
   if (typeof echarts === 'undefined') return;
@@ -1099,7 +1131,45 @@ function initVisualMounts() {
     const el = document.getElementById(id);
     if (!el || echarts.getInstanceByDom(el)) continue;
     const instance = echarts.init(el, null, { renderer: 'svg' });
-    instance.setOption(visualOptions(info.p, info.rs, info.c, info.d));
+    const movable = info.preview && info.c.labels && ['donut', 'pie'].includes(info.c.type);
+    const renderConfig = { ...info.c, _labelEditor: movable };
+    instance.setOption(visualOptions(info.p, info.rs, renderConfig, info.d));
+    if (movable) {
+      const bound = new WeakSet();
+      const bindLabels = () => {
+        const data = instance.getModel().getSeriesByIndex(0)?.getData();
+        if (!data) return;
+        data.each((index) => {
+          const label = data.getItemGraphicEl(index)?.getTextContent();
+          if (!label || bound.has(label)) return;
+          bound.add(label);
+          label.on('dragend', () => {
+            if (!visualDraft || visualDraft.config.id !== info.c.id || instance.isDisposed()) return;
+            const name = info.d.groups[index]?.name;
+            if (name == null) return;
+            const transform = label.getComputedTransform();
+            const sx = Number(label.style.x) || 0, sy = Number(label.style.y) || 0;
+            const x = transform ? transform[0] * sx + transform[2] * sy + transform[4] : sx;
+            const y = transform ? transform[1] * sx + transform[3] * sy + transform[5] : sy;
+            if (!instance.getWidth() || !instance.getHeight()) return;
+            const key = JSON.stringify([info.c.category, name]);
+            const positions = { ...visualDraft.config.labelPositions, [key]: {
+              x: Math.max(0, Math.min(1, x / instance.getWidth())),
+              y: Math.max(0, Math.min(1, y / instance.getHeight())),
+              align: label.style.align,
+              verticalAlign: label.style.verticalAlign,
+            } };
+            visualDraft.config.labelPositions = positions;
+            biRecordDraft();
+            info.c.labelPositions = positions;
+            renderConfig.labelPositions = positions;
+          });
+        });
+      };
+      bindLabels();
+      instance.on('rendered', bindLabels);
+    }
+    if (info.preview) biInstallPreviewTools(el, instance, info);
     el.setAttribute('role', 'img');
     el.setAttribute(
       'aria-label',
@@ -1201,8 +1271,20 @@ restoreRoute = function (r) {
   biCrossFilters = { ...(r.biCrossFilters || {}) };
   oldRestoreVisual(r);
 };
+function biChartNeedsWide(c, d) {
+  if (!c || !d) return !!c?.wide;
+  const categoryCount = Array.isArray(d.groups) ? d.groups.length : 0;
+  const seriesCount = Array.isArray(d.names) ? d.names.length : 0;
+  const longestLabel = (d.groups || []).reduce((max, g) => Math.max(max, String(g?.name || '').length), 0);
+  const denseVertical = ['grouped', 'stacked', 'stacked100', 'combo'].includes(c.type) && (categoryCount >= 6 || seriesCount >= 5 || categoryCount * Math.max(seriesCount, 1) >= 18);
+  const denseTrend = ['line', 'area'].includes(c.type) && (categoryCount >= 7 || longestLabel >= 14);
+  const denseHorizontal = ['grouped_h', 'stacked_h', 'stacked100_h'].includes(c.type) && seriesCount >= 8;
+  const labelHeavy = ['barv', 'grouped', 'stacked', 'stacked100', 'combo'].includes(c.type) && longestLabel >= 16;
+  return !!c.wide || denseVertical || denseTrend || denseHorizontal || labelHeavy;
+}
 function renderVisualCard(p, rs, c) {
-  return `<section class="panel visual-card ${c.wide ? 'visual-wide' : ''}" ${typographyAttrs(c)}><div class="panelhead"><div><h2>${esc(c.title)}</h2>${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ''}</div>${canEdit(p) ? `<button class="iconbtn visual-edit" aria-label="Editar gráfico ${esc(c.title)}" title="Editar gráfico" onclick="editVisual('${p.id}','${c.id}')">${icon('edit')}</button>` : ''}</div><div class="visual-card-body">${visualMount(p, rs, c)}</div></section>`;
+  const d = visualData(p, rs, c), wideClass = biChartNeedsWide(c, d) ? 'visual-wide' : '';
+  return `<section class="panel visual-card ${wideClass}" ${typographyAttrs(c)}><div class="panelhead"><div><h2>${esc(c.title)}</h2>${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ''}</div><div class="actions"><button class="iconbtn" title="Apresentar gráfico" aria-label="Apresentar gráfico" onclick="biPresent(this.closest('.visual-card'))">${icon('eye')}</button>${canEdit(p) ? `<button class="iconbtn visual-edit" aria-label="Editar gráfico ${esc(c.title)}" title="Editar gráfico" onclick="editVisual('${p.id}','${c.id}')">${icon('edit')}</button>` : ''}</div></div><div class="visual-card-body">${visualMount(p, rs, c, false, d)}</div></section>`;
 }
 function metricResult(p, rs, k) {
   if (k.field === '@records') return rs.length;
@@ -1548,7 +1630,8 @@ function editVisual(id, key = '') {
       .map(([k, n]) => `<option value="${k}" ${c.palette === k ? 'selected' : ''}>${n}</option>`)
       .join(
         ''
-      )}</select></div></div><div class="visual-checkboxes"><label><input name="labels" type="checkbox" ${c.labels ? 'checked' : ''}>Exibir valores no gráfico</label><label><input name="legend" type="checkbox" ${c.legend !== false ? 'checked' : ''}>Exibir legenda</label><label><input name="wide" type="checkbox" ${c.wide ? 'checked' : ''}>Usar largura total do painel</label></div></form><aside class="chart-editor-preview"><div class="eyebrow">PRÉVIA COM OS DADOS DO PROJETO</div><h3 id="chartPreviewTitle">${esc(c.title)}</h3><p id="chartPreviewSubtitle">${esc(c.subtitle || '')}</p><div id="chartEditorPreview"></div><div id="chartConfigError" class="chart-config-error" role="status"></div><div class="chart-preview-help">${icon('eye')}<span>A prévia acompanha os filtros atuais. As alterações serão aplicadas ao salvar o gráfico.</span></div><div class="chart-type-help"><b>Escolha pelo que quer entender</b><p>Rosca e pizza mostram composição. Barras comparam categorias. Barras agrupadas ou empilhadas cruzam dois campos. Linha e área organizam registros por data. Mapa de árvore mostra proporções. Funil, medidor, radar, calor, cascata e combinado ampliam a análise.</p></div></aside></div>`,
+      )}</select></div></div><div class="visual-checkboxes"><label><input name="labels" type="checkbox" ${c.labels ? 'checked' : ''}>Exibir valores no gráfico</label><label><input name="legend" type="checkbox" ${c.legend !== false ? 'checked' : ''}>Exibir legenda</label><label><input name="wide" type="checkbox" ${c.wide ? 'checked' : ''}>Usar largura total do painel</label></div></form><aside class="chart-editor-preview"><div class="eyebrow">PRÉVIA COM OS DADOS DO PROJETO</div><h3 id="chartPreviewTitle">${esc(c.title)}</h3><p id="chartPreviewSubtitle">${esc(c.subtitle || '')}</p><div id="chartEditorPreview"></div><div id="chartConfigError" class="chart-config-error" role="status"></div><div class="chart-preview-help">${icon('eye')}<span>A prévia acompanha os filtros atuais. Arraste a alça inferior para redimensionar e a alça da legenda para movê-la. Em rosca e pizza, arraste os rótulos diretamente. Gráficos mais densos, como empilhados e combinados, passam a ocupar largura total automaticamente. As alterações serão aplicadas ao salvar o gráfico.</span></div><div class="chart-type-help"><b>Escolha pelo que quer entender</b><p>Rosca e pizza mostram composição. Barras comparam categorias. Barras agrupadas ou empilhadas cruzam dois campos. Linha e área organizam registros por data. Mapa de árvore mostra proporções. Funil, medidor, radar, calor, cascata e combinado ampliam a análise.</p></div></aside></div>`,
+    `<button type="button" class="btn" id="biUndoDraft" onclick="biStepDraft(-1)" disabled>Desfazer</button><button type="button" class="btn" id="biRedoDraft" onclick="biStepDraft(1)" disabled>Refazer</button>` +
     (existing ? btn('Remover gráfico', 'removeVisual()', 'trash') : '') +
       btn('Voltar', 'closeModal()', 'arrow') +
       `<button class="btn primary" form="chartEditorForm" type="submit">${icon('check')}Salvar gráfico</button>`
@@ -1618,6 +1701,7 @@ function updateVisualDraft() {
     c = readVisualForm();
   if (!p || !c) return;
   visualDraft.config = c;
+  biRecordDraft();
   const form = $('#chartEditorForm'),
     stacked = SERIES_CHART_TYPES.includes(c.type),
     isCombo = c.type === 'combo',
@@ -1832,3 +1916,172 @@ render();
 
 const visualOptionsBeforeTypography = visualOptions;
 visualOptions = function(p, rs, c, d) { return chartTypography(visualOptionsBeforeTypography(p, rs, c, d), c); };
+
+
+/* Edição visual: alterações restritas à configuração individual do gráfico. */
+function biChartHeight(c) { return Math.max(200, Math.min(1000, Number(c.height) || 315)); }
+function biChartWidth(c) { return Math.max(45, Math.min(100, Number(c.widthPercent) || 100)); }
+function biCustomColor(c, name, fallback) {
+  const v = c.customColors?.[JSON.stringify([c.type, c.category || '', c.series || '', name])];
+  return /^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback;
+}
+function biImproveOptions(o, c, d) {
+  const font = c.customTypography ? Math.max(10, Math.min(36, Number(c.fontSize) || 12)) : 11;
+  const x = Array.isArray(o.xAxis) ? o.xAxis : [o.xAxis];
+  const y = Array.isArray(o.yAxis) ? o.yAxis : [o.yAxis];
+  for (const a of [...x, ...y]) if (a?.type === 'category') {
+    a.axisLabel = { ...a.axisLabel, hideOverlap: true, overflow: 'truncate', width: a.inverse ? 125 : 85, margin: 9 };
+    if (a.axisLabel.rotate) a.axisLabel.rotate = 35;
+  }
+  if (o.grid && [...x, ...y].some(a => a?.type === 'category')) {
+    o.grid.left = Math.max(Number(o.grid.left) || 0, 32);
+    o.grid.right = Math.max(Number(o.grid.right) || 0, 32);
+    o.grid.top = Math.max(Number(o.grid.top) || 0, 32);
+    o.grid.bottom = Math.max(Number(o.grid.bottom) || 0, o.legend?.show ? 85 : 55);
+  }
+  for (const a of o.series || []) {
+    if (a.label?.show && a.type !== 'pie') a.labelLayout = { hideOverlap: true };
+    if (a.type === 'bar' && a.stack === 'project-total' && a.label?.show) {
+      // Rótulos de segmentos que não comportam o texto continuam disponíveis no tooltip.
+      a.labelLayout = params => {
+        const r = params.rect || {}, t = params.labelRect || {};
+        return { hideOverlap: true, ...(r.height < font + 3 || r.width < (t.width || 0) + 2 ? { x: -10000, y: -10000 } : {}) };
+      };
+      a.label.color = '#fff';
+      a.label.textBorderColor = '#263747';
+      a.label.textBorderWidth = 1;
+    }
+  }
+  if (['pie','donut'].includes(c.type)) {
+    o.series[0].label.overflow = 'truncate';
+    o.series[0].label.width = 135;
+  }
+  if (c.type === 'radar') {
+    const color = biCustomColor(c, 'Série', '#003856');
+    o.series[0].lineStyle.color = color; o.series[0].itemStyle.color = color;
+    o.series[0].areaStyle = { color, opacity: .16 };
+    o.series[0].label.formatter = v => Array.isArray(v.value) ? '' : formatVisual(v.value,d.format);
+  }
+  if (c.type === 'gauge') {
+    const color = biCustomColor(c, 'Indicador', '#003856');
+    o.series[0].progress.itemStyle.color = color; o.series[0].detail.color = color;
+  }
+  if (c.type === 'combo') for (const a of o.series) {
+    const color = biCustomColor(c,a.name,a.itemStyle.color);
+    a.itemStyle.color = color; if (a.lineStyle) a.lineStyle.color = color;
+  }
+  if (c.type === 'waterfall') {
+    o.series[1].itemStyle.color = v => biCustomColor(c,v.dataIndex === d.groups.length ? 'Total' : 'Acréscimo',v.dataIndex === d.groups.length ? '#003856' : '#268c48');
+    o.series[2].itemStyle.color = biCustomColor(c,'Dedução','#c93636');
+  }
+  if (c.type === 'heatmap') o.visualMap.inRange.color = ['Baixo','Médio','Alto'].map((n,i)=>biCustomColor(c,n,['#edf4f8','#75adc2','#003856'][i]));
+  if (o.legend?.show && c.legendPosition) {
+    o.legend.left = `${Math.max(0,Math.min(1,Number(c.legendPosition.x)||0))*100}%`;
+    o.legend.top = `${Math.max(0,Math.min(.94,Number(c.legendPosition.y)||0))*100}%`;
+    o.legend.bottom = null;
+  }
+  return o;
+}
+function biRecordDraft() {
+  if (!visualDraft || visualDraft.restoring) return;
+  const v = visualDraft, snap = JSON.stringify(v.config);
+  v.history ??= []; v.historyIndex ??= -1;
+  if (v.history[v.historyIndex] !== snap) {
+    v.history.splice(v.historyIndex+1); v.history.push(snap);
+    if (v.history.length > 60) v.history.shift();
+    v.historyIndex = v.history.length-1;
+  }
+  biHistoryButtons();
+}
+function biHistoryButtons() {
+  const v = visualDraft;
+  if (!v) return;
+  const u = document.getElementById('biUndoDraft'), r = document.getElementById('biRedoDraft');
+  if (u) u.disabled = !(v.historyIndex > 0);
+  if (r) r.disabled = !(v.historyIndex < (v.history?.length || 0)-1);
+}
+function biStepDraft(delta) {
+  const v = visualDraft, f = document.getElementById('chartEditorForm');
+  if (!v || !f) return;
+  const i = v.historyIndex+delta;
+  if (i<0 || i>=v.history.length) return;
+  v.historyIndex=i; v.restoring=true; v.config=JSON.parse(v.history[i]);
+  try {
+    for (const el of f.elements) if (el.name && Object.hasOwn(v.config,el.name)) {
+      if (el.type==='checkbox') el.checked=!!v.config[el.name];
+      else el.value=v.config[el.name] ?? '';
+    }
+    if (typeof renderChartDimensions==='function' && document.getElementById('compoundCategoryEditor')) {
+      v.config.categories ??= [v.config.category].filter(Boolean);
+      v.config.seriesFields ??= [v.config.series].filter(Boolean);
+      renderChartDimensions();
+    }
+    updateVisualDraft();
+  } finally { v.restoring=false; biHistoryButtons(); }
+}
+function biPresent(card) {
+  if (!card) return;
+  if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+  if (!card.requestFullscreen) return notify('Tela cheia indisponível neste navegador.');
+  card.requestFullscreen().catch(()=>notify('Não foi possível abrir a apresentação.'));
+}
+function biPointerDrag(handle, move, done) {
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId);
+    const start = {x:e.clientX,y:e.clientY};
+    const onmove = ev => move(ev.clientX-start.x, ev.clientY-start.y, ev);
+    const finish = () => { handle.removeEventListener('pointermove',onmove); handle.removeEventListener('pointerup',finish); handle.removeEventListener('pointercancel',finish); done(); };
+    handle.addEventListener('pointermove',onmove); handle.addEventListener('pointerup',finish); handle.addEventListener('pointercancel',finish);
+  });
+}
+function biInstallPreviewTools(el, instance, info) {
+  if (!visualDraft || visualDraft.config.id !== info.c.id) return;
+  const v=visualDraft, parent=el.parentElement;
+  const tools=document.createElement('div'); tools.className='bi-chart-tools';
+  const present=document.createElement('button'); present.type='button'; present.className='btn'; present.textContent='Apresentar gráfico'; present.onclick=()=>biPresent(el); tools.append(present);
+  const grip=document.createElement('button'); grip.type='button'; grip.className='bi-resize-grip'; grip.title='Arraste para redimensionar'; grip.textContent='↘ Redimensionar'; tools.append(grip);
+  el.after(tools);
+  let startSize;
+  grip.addEventListener('pointerdown',()=>{ startSize={w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}; });
+  biPointerDrag(grip,(dx,dy)=>{
+    const w=Math.max(1,parent.clientWidth);
+    v.config.widthPercent=Math.round(Math.max(45,Math.min(100,(startSize.w+dx)/w*100)));
+    v.config.height=Math.round(Math.max(200,Math.min(1000,startSize.h+dy)));
+    el.dataset.biSize='custom'; el.style.width=v.config.widthPercent+'%'; el.style.height=v.config.height+'px'; el.style.setProperty('--bi-height',v.config.height+'px'); instance.resize();
+  },()=>biRecordDraft());
+  const legend=instance.getOption().legend?.[0];
+  if (legend?.show) {
+    const drag=document.createElement('button'); drag.type='button'; drag.className='bi-resize-grip'; drag.textContent='✥ Arrastar legenda'; tools.append(drag);
+    let origin;
+    drag.addEventListener('pointerdown',()=>{
+      const model=instance.getModel().getComponent('legend',0), view=model&&instance.getViewOfComponentModel(model);
+      const box=view?.group?.getBoundingRect()?.clone();
+      if (box) box.applyTransform(view.group.getComputedTransform());
+      origin={x:box?.x ?? 0,y:box?.y ?? instance.getHeight()-24,w:box?.width ?? instance.getWidth(),h:box?.height ?? 24};
+    });
+    biPointerDrag(drag,(dx,dy)=>{
+      const w=instance.getWidth(), h=instance.getHeight();
+      const x=Math.max(0,Math.min(Math.max(0,w-origin.w),origin.x+dx)), y=Math.max(0,Math.min(Math.max(0,h-origin.h),origin.y+dy));
+      v.config.legendPosition={x:x/w,y:y/h};
+      instance.setOption({legend:{left:x,top:y,bottom:null}});
+    },()=>biRecordDraft());
+    const reset=document.createElement('button'); reset.type='button'; reset.className='btn'; reset.textContent='Restaurar legenda'; reset.onclick=()=>{delete v.config.legendPosition;updateVisualDraft();}; tools.append(reset);
+  }
+  const c=info.c,d=info.d;
+  let entries;
+  if (c.type==='heatmap') entries=['Baixo','Médio','Alto'].map((n,i)=>[n,['#edf4f8','#75adc2','#003856'][i]]);
+  else if(c.type==='gauge') entries=[['Indicador','#003856']];
+  else if(c.type==='radar') entries=[['Série','#003856']];
+  else if(c.type==='waterfall') entries=[['Acréscimo','#268c48'],['Dedução','#c93636'],['Total','#003856']];
+  else if(c.type==='combo') entries=instance.getOption().series.map((a,i)=>[a.name,i?'#f37021':'#003856']);
+  else entries=(d.stacked?d.names:d.groups.map(g=>g.name)).map((n,i)=>[n,semanticVisualColor(n,i,c.palette)]);
+  const details=document.createElement('details'); details.className='bi-color-editor';
+  const summary=document.createElement('summary'); summary.textContent='Personalizar cores individuais'; details.append(summary);
+  details.open=!!v.colorsOpen; details.addEventListener('toggle',()=>{v.colorsOpen=details.open;});
+  for(const [name,defaultColor] of entries) {
+    const label=document.createElement('label'), input=document.createElement('input'); input.type='color'; input.value=biCustomColor(c,name,defaultColor); label.append(input,document.createTextNode(name)); details.append(label);
+    input.addEventListener('change',()=>{ const key=JSON.stringify([c.type,c.category||'',c.series||'',name]); v.config.customColors={...v.config.customColors,[key]:input.value}; updateVisualDraft(); });
+  }
+  const clear=document.createElement('button'); clear.type='button'; clear.className='btn'; clear.textContent='Restaurar cores'; clear.onclick=()=>{delete v.config.customColors; updateVisualDraft();}; details.append(clear); tools.after(details);
+}

@@ -1232,3 +1232,19 @@
   padding: 5px 10px;
   min-height: 28px;
 }
+
+/* Alças de edição e apresentação, somente nos gráficos do BI. */
+.bi-chart-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:8px 0}
+.bi-resize-grip{border:1px solid #cbdce5;background:#fff;border-radius:7px;color:#003856;padding:7px 10px;cursor:move;touch-action:none;font:inherit}
+.bi-resize-grip[title]{cursor:nwse-resize}
+.bi-color-editor{margin:8px 0 14px;padding:12px;border:1px solid #dce6ec;border-radius:8px;background:#fff;max-height:260px;overflow:auto}
+.bi-color-editor summary{cursor:pointer;font-weight:600;color:#003856}
+.bi-color-editor label{display:flex;align-items:center;gap:10px;margin:7px 0;overflow-wrap:anywhere}
+.bi-color-editor input[type=color]{width:42px;min-width:42px;height:30px;padding:2px}
+.echart-canvas[data-bi-size=custom]{height:var(--bi-height)!important;max-width:100%}
+.visual-card:fullscreen,.echart-canvas:fullscreen{background:white!important;padding:24px;overflow:auto;width:100%!important;height:100%!important}
+.visual-card:fullscreen .echart-canvas{height:calc(100dvh - 160px)!important;width:100%!important;max-height:none}
+/* Gráficos mais densos precisam de mais respiro visual no painel. */
+.visual-card.visual-wide .visual-card-body{padding-inline:24px}
+.visual-card.visual-wide .echart-canvas{min-height:340px}
+@media (max-width: 1100px){.visual-card.visual-wide .echart-canvas{min-height:300px}}

@@ -754,7 +754,7 @@ function renderOwnerBadge(ownerId, ownerName = '') {
 
 function biDetails(p) {
   const realProject = msGetProject(p.id) || p;
-  const phases = ensureProjectMilestones(realProject);
+  const phases = ensureProjectMilestones(biReadOnly() ? structuredClone(realProject) : realProject);
 
   const allItems = phases.flatMap((ph) => ph.items || []);
   const doneCount = allItems.filter((it) => it.status === 'done').length;
@@ -785,7 +785,7 @@ function biDetails(p) {
               <div class="ms-cell ms-cell-title">
                 <input
                   type="text"
-                  class="ms-title-input"
+                  class="ms-title-input" ${biReadOnly()?'readonly':''}
                   value="${esc(item.title)}"
                   onchange="msUpdateItem('${realProject.id}', '${phase.id}', '${item.id}', 'title', this.value)"
                 />
@@ -809,7 +809,7 @@ function biDetails(p) {
               </div>
 
               <div class="ms-cell ms-cell-end">
-                <button type="button" class="ms-del-btn" title="Excluir tarefa" aria-label="Excluir tarefa" onclick="msDeleteItem('${realProject.id}', '${phase.id}', '${item.id}')">${trashSvg}</button>
+                <button type="button" class="ms-del-btn" ${biReadOnly()?'disabled':''} title="Excluir tarefa" aria-label="Excluir tarefa" onclick="msDeleteItem('${realProject.id}', '${phase.id}', '${item.id}')">${trashSvg}</button>
               </div>
             </div>
           `;
@@ -822,7 +822,7 @@ function biDetails(p) {
               <div class="ms-group-title-wrap">
                 <input
                   type="text"
-                  class="ms-phase-input"
+                  class="ms-phase-input" ${biReadOnly()?'readonly':''}
                   style="color: ${color};"
                   value="${esc(phase.title)}"
                   onchange="msUpdatePhaseTitle('${realProject.id}', '${phase.id}', this.value)"
@@ -833,8 +833,8 @@ function biDetails(p) {
               <div class="ms-col-head">Status</div>
               <div class="ms-col-head">Progresso</div>
               <div class="ms-col-head ms-group-actions">
-                <button type="button" class="ms-add-circle" title="Adicionar tarefa em ${esc(phase.title)}" aria-label="Adicionar tarefa" onclick="msAddItem('${realProject.id}', '${phase.id}')">+</button>
-                <button type="button" class="ms-del-phase-btn" title="Excluir fase ${esc(phase.title)}" aria-label="Excluir fase" onclick="msDeletePhase('${realProject.id}', '${phase.id}')">${trashSvg}</button>
+                <button type="button" class="ms-add-circle" ${biReadOnly()?'disabled':''} title="Adicionar tarefa em ${esc(phase.title)}" aria-label="Adicionar tarefa" onclick="msAddItem('${realProject.id}', '${phase.id}')">+</button>
+                <button type="button" class="ms-del-phase-btn" ${biReadOnly()?'disabled':''} title="Excluir fase ${esc(phase.title)}" aria-label="Excluir fase" onclick="msDeletePhase('${realProject.id}', '${phase.id}')">${trashSvg}</button>
               </div>
             </div>
             <div class="ms-rows">
@@ -856,7 +856,7 @@ function biDetails(p) {
         <div class="ms-board-summary">
           <span class="ms-kpi-pill">Concluídos: <b>${doneCount}/${allItems.length}</b></span>
           <span class="ms-kpi-pill">Avanço médio: <b>${avgPct}%</b></span>
-          <button type="button" class="ms-btn-new-phase" onclick="msAddPhase('${realProject.id}')">+ Nova Fase</button>
+          <button type="button" class="ms-btn-new-phase" ${biReadOnly()?'disabled':''} onclick="msAddPhase('${realProject.id}')">+ Nova Fase</button>
         </div>
       </div>
       ${phasesHtml}
@@ -879,7 +879,7 @@ function msCommit(p, actionText = 'Atualizou marcos do projeto') {
 
 window.msAddPhase = function (projectId) {
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phases = ensureProjectMilestones(p);
   const idx = phases.length + 1;
   phases.push({
@@ -895,7 +895,7 @@ window.msAddPhase = function (projectId) {
 
 window.msUpdatePhaseTitle = function (projectId, phaseId, newTitle) {
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phase = ensureProjectMilestones(p).find((x) => x.id === phaseId);
   if (phase && newTitle.trim()) {
     phase.title = newTitle.trim();
@@ -904,7 +904,7 @@ window.msUpdatePhaseTitle = function (projectId, phaseId, newTitle) {
 };
 window.msDeletePhase = function (projectId, phaseId) {
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phases = ensureProjectMilestones(p);
   const phase = phases.find((x) => x.id === phaseId);
   if (!phase) return;
@@ -923,7 +923,7 @@ window.msDeletePhase = function (projectId, phaseId) {
 
 window.msAddItem = function (projectId, phaseId) {
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phase = ensureProjectMilestones(p).find((x) => x.id === phaseId);
   if (!phase) return;
   phase.items.push({
@@ -938,7 +938,7 @@ window.msAddItem = function (projectId, phaseId) {
 
 window.msUpdateItem = function (projectId, phaseId, itemId, field, value) {
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phase = ensureProjectMilestones(p).find((x) => x.id === phaseId);
   const item = phase?.items.find((x) => x.id === itemId);
   if (item) {
@@ -949,7 +949,7 @@ window.msUpdateItem = function (projectId, phaseId, itemId, field, value) {
 
 window.msDeleteItem = function (projectId, phaseId, itemId) {
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phase = ensureProjectMilestones(p).find((x) => x.id === phaseId);
   if (phase) {
     phase.items = phase.items.filter((x) => x.id !== itemId);
@@ -966,7 +966,7 @@ window.msSetStatus = function(projectId,phaseId,itemId,value) {
  persist('Alterou status do marco no BI',p,before,MILESTONE_STATUS[value].label,'Status do marco · '+item.title);render();
 };
 window.msCycleStatus = function(projectId,phaseId,itemId) {
- const p=msGetProject(projectId);if(!p)return;
+ const p=msGetProject(projectId);if(!p||(biReadOnly() && tab === 'bi'))return;
  const item=ensureProjectMilestones(p).find(ph=>ph.id===phaseId)?.items.find(it=>it.id===itemId);
  if(item)msSetStatus(projectId,phaseId,itemId,MILESTONE_STATUS[msStatusKey(item.status)].next);
 };
@@ -978,7 +978,7 @@ window.msClickTimeline = function (ev, projectId, phaseId, itemId) {
   const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
   const snapped = Math.round((ratio * 100) / 5) * 5;
   const p = msGetProject(projectId);
-  if (!p) return;
+  if (!p || (biReadOnly() && tab === 'bi')) return;
   const phase = ensureProjectMilestones(p).find((x) => x.id === phaseId);
   const item = phase?.items.find((x) => x.id === itemId);
   if (item) {
