@@ -1253,6 +1253,7 @@ async function boot() {
     }
     loadingStep('Preparando painéis e indicadores…', 82);
     await loadScripts(APP_SCRIPTS);
+    if (window.SECAP_AUTH) window.SECAPChat?.init();
     if (window.SECAPLoading) window.SECAPLoading.finish();
   } catch (error) {
     if (window.SECAPLoading) window.SECAPLoading.hide();

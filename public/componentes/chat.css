@@ -1,5 +1,11 @@
 .chat-page{display:flex;flex-direction:column;gap:16px;min-height:calc(100vh - 180px);color:#102b3a}
 .chat-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.chat-notification-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#d94137;color:#fff;font-size:10px;font-weight:700;line-height:1;box-shadow:0 0 0 2px #fff}
+.chat-notification-badge[hidden]{display:none!important}
+.sidebar .nav[data-tutorial-target="chat"]{position:relative}
+.sidebar .nav[data-tutorial-target="chat"] .chat-notification-badge{margin-left:auto}
+.chat-notification-bell{position:relative}
+.chat-notification-bell .chat-notification-badge{position:absolute;top:-3px;right:-3px}
 .chat-heading h1{margin:3px 0;font-size:26px}.chat-heading p{margin:4px 0 0;color:#637686;font-size:14px}
 .chat-eyebrow{font-size:10px;font-weight:700;letter-spacing:.12em;color:#087c83}
 .chat-layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);min-height:560px;flex:1;border:1px solid #dbe5eb;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 4px 18px #1234470a}

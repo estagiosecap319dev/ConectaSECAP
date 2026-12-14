@@ -1,6 +1,6 @@
 /* Chat direto entre usuários aprovados, com referência a obras e atualização em tempo real. */
 (() => {
-  const state = { ready: false, busy: false, error: '', users: [], conversations: [], members: [], messages: [], previews: [], active: '', works: [], channel: null, loadingMessages: false };
+  const state = { ready: false, busy: false, error: '', users: [], conversations: [], members: [], messages: [], previews: [], active: '', works: [], channel: null, loadingMessages: false, unreadCount: 0 };
   const actor = () => window.SECAP_ACTOR_ID || '';
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const shortDate = (value) => {
@@ -13,7 +13,46 @@
     return userName(other?.user_id);
   };
   const activeMessages = () => state.messages.filter((message) => message.conversation_id === state.active);
-  const workFor = (message) => state.works.find((work) => work.id === message.obra_id && work.project_id === message.project_id);
+  const workFor = (message) => state.works.find((work) => work.id === message.obra_id && work.project_id === message.project_id) || (message.obra_nome ? { name: message.obra_nome, project_name: 'Referência informada pelo remetente' } : null);
+  const isChatPage = () => document.querySelector('.crumb b')?.textContent === 'Chat';
+
+  function badgeMarkup() {
+    const count = state.unreadCount;
+    return `<span class="chat-notification-badge" data-chat-unread-badge ${count ? '' : 'hidden'} aria-hidden="true">${count > 99 ? '99+' : count}</span>`;
+  }
+
+  function updateIndicators() {
+    const count = state.unreadCount;
+    const bellButton = document.querySelector('[data-chat-notification]');
+    const chatNav = document.querySelector('.sidebar .nav[data-tutorial-target="chat"]');
+    if (bellButton && !bellButton.querySelector('[data-chat-unread-badge]')) bellButton.insertAdjacentHTML('beforeend', badgeMarkup());
+    if (chatNav && !chatNav.querySelector('[data-chat-unread-badge]')) chatNav.insertAdjacentHTML('beforeend', badgeMarkup());
+    document.querySelectorAll('[data-chat-unread-badge]').forEach((badge) => {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = count < 1;
+    });
+    const bell = bellButton;
+    if (bell) {
+      bell.setAttribute('aria-label', count ? `${count} ${count === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : 'Ver próximos prazos');
+      bell.setAttribute('title', count ? 'Novas mensagens no chat' : 'Ver próximos prazos');
+      bell.setAttribute('onclick', count ? "go('chat')" : "go('calendar')");
+    }
+  }
+
+  async function refreshUnreadCount() {
+    if (!window.sb || !actor()) return;
+    const { data, error } = await window.sb.rpc('secap_chat_unread_count');
+    if (error) return;
+    state.unreadCount = Number(data) || 0;
+    updateIndicators();
+  }
+
+  async function markRead(conversationId) {
+    if (!conversationId || !window.sb) return;
+    const { error } = await window.sb.rpc('secap_chat_mark_read', { target_conversation: conversationId });
+    if (error) throw error;
+    await refreshUnreadCount();
+  }
 
   async function loadBase() {
     if (state.busy) return;
@@ -50,6 +89,8 @@
       if (state.active && !state.conversations.some((conversation) => conversation.id === state.active)) state.active = '';
       if (!state.active && state.conversations.length) state.active = state.conversations[0].id;
       await loadMessages();
+      if (isChatPage() && state.active) await markRead(state.active);
+      else await refreshUnreadCount();
       subscribe();
     } catch (error) {
       state.error = error?.message || 'Não foi possível carregar o chat.';
@@ -63,7 +104,7 @@
     if (!state.active || !window.sb) { state.messages = []; return; }
     state.loadingMessages = true;
     const { data, error } = await window.sb.from('chat_messages')
-      .select('id,conversation_id,sender_id,body,obra_id,project_id,created_at')
+      .select('id,conversation_id,sender_id,body,obra_id,project_id,obra_nome,created_at')
       .eq('conversation_id', state.active).order('created_at', { ascending: true }).limit(500);
     state.loadingMessages = false;
     if (error) throw error;
@@ -82,7 +123,10 @@
   async function refreshAfterRealtime() {
     if (refreshQueued) return;
     refreshQueued = true;
-    try { await loadBase(); } finally { refreshQueued = false; }
+    try {
+      if (isChatPage()) await loadBase();
+      else await refreshUnreadCount();
+    } finally { refreshQueued = false; }
   }
 
   function render() {
@@ -113,7 +157,7 @@
         const work = workFor(message);
         return `<article class="chat-message ${message.sender_id === actor() ? 'is-mine' : ''}"><div class="chat-message-meta"><strong>${escapeHtml(message.sender_id === actor() ? 'Você' : userName(message.sender_id))}</strong><time>${escapeHtml(shortDate(message.created_at))}</time></div><p>${escapeHtml(message.body).replace(/\n/g, '<br>')}</p>${work ? `<div class="chat-work-reference"><span>Obra citada</span><strong>${escapeHtml(work.name)}</strong><small>${escapeHtml(work.project_name)}</small></div>` : ''}</article>`;
       }).join('') : '<p class="chat-placeholder">Ainda não há mensagens. Envie a primeira.</p>'}</div>
-      <form class="chat-composer" onsubmit="event.preventDefault();SECAPChat.send(this)"><label class="sr-only" for="chatWorkSelect">Citar uma obra (opcional)</label><select id="chatWorkSelect" name="work"><option value="">Citar obra (opcional)</option>${state.works.map((work) => `<option value="${escapeHtml(work.project_id)}::${escapeHtml(work.id)}">${escapeHtml(work.name)} · ${escapeHtml(work.project_name)}</option>`).join('')}</select><div class="chat-composer-row"><textarea name="body" rows="2" maxlength="4000" required placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea><button class="btn primary" type="submit">Enviar</button></div><small>Até 4.000 caracteres · mensagens e referências de obra, sem anexos.</small></form>`;
+      <form class="chat-composer" onsubmit="event.preventDefault();SECAPChat.send(this)"><label class="sr-only" for="chatWorkName">Citar uma obra (opcional)</label><input id="chatWorkName" name="work_name" type="text" maxlength="200" list="chatWorkSuggestions" placeholder="Citar uma obra (opcional)"><datalist id="chatWorkSuggestions">${state.works.map((work) => `<option value="${escapeHtml(work.name)}"></option>`).join('')}</datalist><div class="chat-composer-row"><textarea name="body" rows="2" maxlength="4000" required placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea><button class="btn primary" type="submit">Enviar</button></div><small>Você pode digitar o nome mesmo sem acesso à obra. Isso não libera os dados dela. Mensagens sem anexos; até 4.000 caracteres.</small></form>`;
   }
 
   function renderIntoPage() {
@@ -132,7 +176,7 @@
   async function openConversation(id) {
     state.active = id;
     state.error = '';
-    try { await loadMessages(); } catch (error) { state.error = error?.message || 'Não foi possível carregar as mensagens.'; }
+    try { await loadMessages(); await markRead(id); } catch (error) { state.error = error?.message || 'Não foi possível carregar as mensagens.'; }
     renderIntoPage();
   }
 
@@ -165,15 +209,15 @@
 
   async function send(form) {
     const body = String(new FormData(form).get('body') || '').trim();
-    const reference = String(new FormData(form).get('work') || '');
+    const workName = String(new FormData(form).get('work_name') || '').trim();
     if (!body || !state.active || body.length > 4000) return;
-    const [projectId, workId] = reference ? reference.split('::') : ['', ''];
+    if (workName.length > 200) return;
     const button = form.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
     try {
       const { error } = await window.sb.from('chat_messages').insert({
         conversation_id: state.active, body, sender_id: actor(),
-        project_id: projectId || null, obra_id: workId || null,
+        project_id: null, obra_id: null, obra_nome: workName || null,
       });
       if (error) throw error;
       form.reset();
@@ -190,7 +234,7 @@
     const messages = activeMessages();
     if (!messages.length) return;
     const participants = [...new Set(messages.map((message) => message.sender_id))].map((id) => id === actor() ? 'Você' : userName(id));
-    const references = [...new Map(messages.map((message) => workFor(message)).filter(Boolean).map((work) => [work.id, work])).values()];
+    const references = [...new Map(messages.map((message) => workFor(message)).filter(Boolean).map((work) => [work.id || work.name, work])).values()];
     const recent = messages.slice(-5).map((message) => `• ${message.sender_id === actor() ? 'Você' : userName(message.sender_id)}: ${message.body.replace(/\s+/g, ' ').slice(0, 180)}${message.body.length > 180 ? '…' : ''}`);
     const text = [`Resumo da conversa com ${conversationTitle(state.active)}`, `Participantes: ${participants.join(', ')}.`, `Mensagens: ${messages.length}.`, references.length ? `Obras citadas: ${references.map((work) => work.name).join('; ')}.` : 'Nenhuma obra foi citada.', 'Mensagens recentes:', ...recent].join('\n');
     const summary = document.createElement('div');
@@ -211,5 +255,11 @@
 
   async function onEnter() { if (state.busy) return; state.ready = false; await loadBase(); }
 
-  window.SECAPChat = { render, showNewChat, closeNewChat, startDirectChat, openConversation, send, summarize, closeSummary, copySummary, retry, onEnter };
+  async function init() {
+    if (!actor() || !window.sb) return;
+    subscribe();
+    await refreshUnreadCount();
+  }
+
+  window.SECAPChat = { render, showNewChat, closeNewChat, startDirectChat, openConversation, send, summarize, closeSummary, copySummary, retry, onEnter, init, getUnreadCount: () => state.unreadCount, badgeMarkup };
 })();

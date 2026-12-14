@@ -602,6 +602,9 @@ function render() {
     return;
   }
   const u = me(),
+    chatUnread = Number(window.SECAPChat?.getUnreadCount?.() || 0),
+    notificationAction = chatUnread ? "go('chat')" : "go('calendar')",
+    notificationLabel = chatUnread ? `${chatUnread} ${chatUnread === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : 'Ver próximos prazos',
     allowed = (n) =>
       ['profile', 'chat', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
       (['admin', 'history', 'weekly'].includes(n)
@@ -633,9 +636,9 @@ function render() {
       navs.find((n) => n[0] === tab)?.[1]
     )}</b>${
       projectId ? '<span> / </span><b>Detalhes do projeto</b>' : ''
-    }</div><div class="headright"><span class="version">SECAP · Gestão integrada</span><button class="iconbtn" aria-label="Ver próximos prazos" onclick="go('calendar')">${icon(
+    }</div><div class="headright"><span class="version">SECAP · Gestão integrada</span><button class="iconbtn chat-notification-bell" data-chat-notification aria-label="${esc(notificationLabel)}" title="${esc(chatUnread ? 'Novas mensagens no chat' : 'Ver próximos prazos')}" onclick="${notificationAction}">${icon(
       'bell'
-    )}</button><div class="user signed-in-profile"><button class="header-avatar-button" type="button" onclick="openAvatarModal()" aria-label="Personalizar avatar de ${esc(u.name)}">${avatarMarkup(u, 'header-profile-avatar')}</button><button class="header-profile-details" type="button" onclick="go('profile')" aria-label="Abrir meu perfil"><b>${esc(u.name)}</b><small>${esc(u.role)} ${icon('down')}</small></button></div></div></header><div class="content">${page()}<footer class="pagefooter"><span>© 2026 Prefeitura de Goiânia · SECAP</span><span>Dados salvos no servidor</span></footer></div></main></div>`;
+    )}${window.SECAPChat?.badgeMarkup?.() || ''}</button><div class="user signed-in-profile"><button class="header-avatar-button" type="button" onclick="openAvatarModal()" aria-label="Personalizar avatar de ${esc(u.name)}">${avatarMarkup(u, 'header-profile-avatar')}</button><button class="header-profile-details" type="button" onclick="go('profile')" aria-label="Abrir meu perfil"><b>${esc(u.name)}</b><small>${esc(u.role)} ${icon('down')}</small></button></div></div></header><div class="content">${page()}<footer class="pagefooter"><span>© 2026 Prefeitura de Goiânia · SECAP</span><span>Dados salvos no servidor</span></footer></div></main></div>`;
   if (tab === 'admin' && isSysAdmin()) loadAccountRequests();
 }
 
@@ -689,7 +692,7 @@ function nav([id, n, i]) {
   }
   return `<button class="nav ${tab === id ? 'active' : ''}" data-tutorial-target="${id}" onclick="${
     id === 'solicitacoes' ? 'openSolicitacoes()' : id === 'okrs' ? 'openOKRs()' : `go('${id}')`
-  }">${icon(i)}<span>${n}</span>${
+  }">${icon(i)}<span>${n}</span>${id === 'chat' ? window.SECAPChat?.badgeMarkup?.() || '' : ''}${
     id === 'admin' && accessPending() ? `<em>${accessPending()}</em>` : ''
   }</button>`;
 }
