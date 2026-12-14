@@ -2,6 +2,9 @@
   width: min(920px, calc(100vw - 32px));
   max-width: none;
 }
+#modal .overlay:has(.work-photos) {
+  z-index: 1000001;
+}
 .work-photos {
   color: #17324d;
 }
