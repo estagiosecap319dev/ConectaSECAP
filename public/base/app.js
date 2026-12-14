@@ -335,16 +335,25 @@ const navs = [
   ['bi', 'BI/Painéis', 'chart'],
   ['calendar', 'Calendário', 'calendar'],
   ['terms', 'Termos de compromisso', 'file'],
-  ['profile', 'Meu perfil', 'user'],
-  ['notes', 'Minhas anotações', 'note'],
   ['solicitacoes', 'Solicitações', 'link'],
   ['okrs', 'Gestão de OKRs', 'link'],
+  ['profile', 'Meu perfil', 'user'],
+  ['notes', 'Minhas anotações', 'note'],
   ['history', 'Auditoria', 'history'],
   ['admin', 'Administração', 'shield'],
 ];
 // Itens do grupo "GESTÃO E ACOMPANHAMENTO"; os demais ficam em "ÁREA PESSOAL".
 // (Definido por chave, não por posição, para não quebrar quando a ordem do menu muda.)
-const managementNavs = ['dashboard', 'projects', 'kanban', 'bi', 'calendar', 'terms'];
+const managementNavs = [
+  'dashboard',
+  'projects',
+  'kanban',
+  'bi',
+  'calendar',
+  'terms',
+  'solicitacoes',
+  'okrs',
+];
 
 // Link externo das Solicitações (Apps Script). Configurado em public/base/supabase-config.js.
 function solicitacoesUrl() {
