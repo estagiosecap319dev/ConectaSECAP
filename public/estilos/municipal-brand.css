@@ -21,11 +21,11 @@
 .content:has(.audit-panel)>.pagefooter{display:none!important}
 .content .audit-panel{width:100%;margin-bottom:0}
 .content .audit-panel>.tablewrap{height:calc(100dvh - 280px)!important;min-height:480px!important;max-height:none!important;overflow:auto!important}
-.content .audit-panel .tablewrap table{min-width:1420px!important;width:100%!important}
-.content .audit-panel .tablewrap table th{font-size:13px!important;line-height:1.5!important;padding:17px 14px!important}
-.content .audit-panel .tablewrap table td{font-size:13px!important;line-height:1.6!important;padding:18px 14px!important}
-.content .audit-panel .tablewrap table td .desc{font-size:12px!important;line-height:1.6!important}
-.content .audit-panel .audit-action,.content .audit-panel td .btn{font-size:13px!important;line-height:1.5!important}
+.content .audit-panel .tablewrap table{min-width:960px!important;width:100%!important}
+.content .audit-panel .tablewrap table th{font-size:12px!important;line-height:1.4!important;padding:10px 10px!important}
+.content .audit-panel .tablewrap table td{font-size:12px!important;line-height:1.45!important;padding:10px 10px!important}
+.content .audit-panel .tablewrap table td .desc{font-size:10px!important;line-height:1.35!important}
+.content .audit-panel .audit-action,.content .audit-panel td .btn{font-size:12px!important;line-height:1.4!important}
 @media(max-width:1150px){.overview-balanced .balanced-status>.panelbody,.overview-balanced .balanced-status #dashStatus{min-height:360px!important}}
 @media(max-width:720px){.login .loginart{padding-top:210px!important}.login .loginart img.loginart-logo{top:40px!important;left:32px!important;max-width:calc(100% - 64px)!important}.content .audit-panel>.tablewrap{height:65dvh!important;min-height:360px!important}.admin-institution{grid-template-columns:minmax(0,1fr)!important}}
 /* Leitura do menu e composição do login conforme a marcação enviada. */

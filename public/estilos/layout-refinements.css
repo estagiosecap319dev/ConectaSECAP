@@ -777,17 +777,14 @@
 .audit-panel .tablewrap table {
   table-layout: fixed;
   width: 100%;
-  min-width: 1240px;
+  min-width: 940px;
 }
-.audit-panel th:nth-child(1) { width: 100px; }
-.audit-panel th:nth-child(2) { width: 120px; }
-.audit-panel th:nth-child(3) { width: 200px; }
-.audit-panel th:nth-child(4) { width: 155px; }
-.audit-panel th:nth-child(5) { width: 150px; }
-.audit-panel th:nth-child(6),
-.audit-panel th:nth-child(7) { width: 135px; }
-.audit-panel th:nth-child(8) { width: 120px; }
-.audit-panel th:nth-child(9) { width: 140px; }
+.audit-panel th:nth-child(1) { width: 110px; }
+.audit-panel th:nth-child(2) { width: 145px; }
+.audit-panel th:nth-child(3) { width: 180px; }
+.audit-panel th:nth-child(4) { width: 170px; }
+.audit-panel th:nth-child(5) { width: 230px; }
+.audit-panel th:nth-child(6) { width: 125px; }
 .audit-panel td,
 .audit-panel td:nth-child(5),
 .audit-panel td:nth-child(6),
@@ -814,6 +811,24 @@
   overflow-wrap: break-word;
   line-height: 1.45;
 }
+.audit-panel .audit-action span {
+  display: block;
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.audit-panel .audit-summary-text {
+  display: -webkit-box;
+  min-width: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden !important;
+  color: #334155;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .audit-panel td .desc {
   margin-top: 4px;
   font-size: 11px;
@@ -839,7 +854,7 @@
 /* Regras globais de tabela usam nowrap/ellipsis com prioridade; na Auditoria o texto deve quebrar. */
 .audit-panel .tablewrap table th,
 .audit-panel .tablewrap table td {
-  padding: 14px 12px !important;
+  padding: 10px 10px !important;
   white-space: normal !important;
   overflow: visible !important;
   text-overflow: clip !important;

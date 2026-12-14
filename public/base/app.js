@@ -3121,24 +3121,31 @@ function history() {
     ${auditError ? `<div class="banner" role="alert">${esc(auditError)}</div>` : ''}
     ${auditLoading || !auditLoaded ? '<p role="status">Consultando registros…</p>' : ''}
     <section class="panel audit-panel"><div class="tablewrap"><table aria-label="Registros de alteração"><thead><tr>
-    <th>Data e Hora</th><th>Usuário/<wbr>Responsável</th><th>Ação</th><th>Qual Projeto</th><th>Campo</th><th>Registro Anterior</th><th>Registro Atualizado</th><th>Justificativa</th><th>Recuperação</th>
+    <th>Data e hora</th><th>Responsável</th><th>Ação</th><th>Projeto / obra</th><th>Resumo da alteração</th><th>Recuperação</th>
     </tr></thead><tbody>${logs
       .map((l, auditIndex) => {
         const project = db.projects.find((p) => p.id === l.project);
-        const single =
-          isAuditBatch(l) && auditDetailChanges(l).length === 1 ? auditDetailChanges(l)[0] : null;
+        const changes = auditDetailChanges(l);
+        const single = isAuditBatch(l) && changes.length === 1 ? changes[0] : null;
         const multiple = isAuditBatch(l) && !single;
         const field =
           single?.field || l.field || (l.action?.startsWith('Alterou ') ? l.action.slice(8) : '—');
         const projectName =
           l.projectName || project?.name || (l.project ? l.where || l.project : '—');
         const at = new Date(l.at);
+        const summary = multiple
+          ? `${changes.length} campos alterados`
+          : single
+            ? `${single.field || 'Campo'}: ${auditValue(single.before)} → ${auditValue(single.after)}`
+            : l.before !== undefined || l.after !== undefined
+              ? `${auditObraValue(l, l.before)} → ${auditObraValue(l, l.after)}`
+              : field;
         const recovery = l.recovered
           ? '<span>Recuperado</span>'
           : l.eventId && l.recoverable && l.fieldId
             ? btn('Recuperar', `requestAuditRecovery('${esc(l.eventId)}')`, 'history')
             : '<span title="Este registro não possui identificação segura da obra e do campo para recuperação automática.">Indisponível</span>';
-        return `<tr><td>${esc(Number.isNaN(at.getTime()) ? '—' : at.toLocaleString('pt-BR'))}</td><td>${esc(l.who || 'Não informado')}</td><td><button type="button" class="textbtn audit-action" onclick="openAuditDetails(${auditIndex})">${esc(l.action || '—')}</button>${l.recoveredFrom ? `<div class="desc">Recuperação do registro ${esc(l.recoveredFrom)}</div>` : ''}</td><td>${esc(projectName)}${l.recordName ? `<div class="desc">${esc(l.recordName)}</div>` : ''}</td><td>${esc(multiple ? '—' : field)}</td><td>${esc(multiple ? '—' : single ? auditValue(single.before) : auditObraValue(l, l.before))}</td><td>${esc(multiple ? '—' : single ? auditValue(single.after) : auditObraValue(l, l.after))}</td><td class="audit-reason">${esc(auditReason(l))}</td><td>${recovery}</td></tr>`;
+        return `<tr><td><time>${esc(Number.isNaN(at.getTime()) ? '—' : at.toLocaleDateString('pt-BR'))}</time><div class="desc">${esc(Number.isNaN(at.getTime()) ? '' : at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))}</div></td><td>${esc(l.who || 'Não informado')}</td><td><button type="button" class="textbtn audit-action" onclick="openAuditDetails(${auditIndex})">${esc(l.action || '—')}<span>Ver detalhes</span></button>${l.recoveredFrom ? `<div class="desc">Recuperação do registro ${esc(l.recoveredFrom)}</div>` : ''}</td><td>${esc(projectName)}${l.recordName ? `<div class="desc">${esc(l.recordName)}</div>` : ''}</td><td class="audit-summary" title="${esc(summary)}"><span class="audit-summary-text">${esc(summary)}</span></td><td>${recovery}</td></tr>`;
       })
       .join(
         ''
