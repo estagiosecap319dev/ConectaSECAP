@@ -278,6 +278,55 @@ window.setBiAccess = async function (requestId, mode) {
   }
 };
 
+/* ---- Acesso à aba Termos de compromisso por usuário ---- */
+function termsAccessControl(item) {
+  const id = Number(item.id);
+  const mode = item.terms_access === false ? 'nao' : item.terms_edit === false ? 'visualizar' : 'sim';
+  return `<label class="access-perm ${mode === 'sim' ? 'is-edit' : 'is-view'}">
+    <small>Termos de compromisso</small>
+    <select data-terms-request="${id}" aria-label="Acesso aos Termos de compromisso de ${esc(item.name || item.email || 'usuário')}" onchange="setTermsAccess(${id}, this.value)">
+      <option value="sim" ${mode === 'sim' ? 'selected' : ''}>Pode acessar (Editar e visualizar)</option>
+      <option value="visualizar" ${mode === 'visualizar' ? 'selected' : ''}>Acessar Visualizar</option>
+      <option value="nao" ${mode === 'nao' ? 'selected' : ''}>Sem acesso</option>
+    </select>
+  </label>`;
+}
+window.setTermsAccess = async function (requestId, mode) {
+  const id = Number(requestId);
+  const item = (typeof accountRequestsCache !== 'undefined' ? accountRequestsCache : []).find(
+    (r) => Number(r.id) === id
+  );
+  if (!item) {
+    notify('Usuário não encontrado. Atualize a lista e tente novamente.');
+    return;
+  }
+  const previous = item.terms_access === false ? 'nao' : item.terms_edit === false ? 'visualizar' : 'sim';
+  if (!['sim', 'visualizar', 'nao'].includes(mode) || previous === mode) return;
+  const allowed = mode !== 'nao', editable = mode === 'sim';
+  const select = document.querySelector(`select[data-terms-request="${id}"]`);
+  if (select) select.disabled = true;
+  try {
+    const response = await fetch('/api/account-requests/terms-access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, allowed, editable }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Não foi possível alterar o acesso aos termos.');
+    item.terms_access = allowed;
+    item.terms_edit = editable;
+    notify(
+      `${item.name || 'Usuário'}: ${editable ? 'pode editar e visualizar' : allowed ? 'pode somente visualizar' : 'não acessa mais'} os Termos de compromisso. Vale a partir do próximo acesso dele.`
+    );
+  } catch (error) {
+    item.terms_access = previous !== 'nao';
+    item.terms_edit = previous === 'sim';
+    notify(`Erro ao alterar o acesso aos termos: ${error.message}`);
+  } finally {
+    if (typeof renderAccountRequests === 'function') renderAccountRequests();
+  }
+};
+
 // Seleção de projetos ao lado da permissão já existente.
 function projectAccessControl(item) {
   const all = item.project_scope === 'all',

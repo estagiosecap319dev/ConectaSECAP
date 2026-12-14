@@ -141,6 +141,12 @@ const isSysAdmin = () => !window.SECAP_MEMBER && me()?.role === 'Administrador';
 const isViewOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.obras_access !== 'editar';
 // Aba BI/Painéis: administrador sempre; usuário aprovado só se liberado em Administração › Acessos.
 const canSeeBI = () => isSysAdmin() || !!me()?.tabs.includes('bi');
+const canSeeTerms = () => isSysAdmin() || !window.SECAP_MEMBER || window.SECAP_MEMBER.terms_access !== false;
+const canEditTerms = () =>
+  isSysAdmin() ||
+  (!!window.SECAP_MEMBER &&
+    window.SECAP_MEMBER.terms_access !== false &&
+    window.SECAP_MEMBER.terms_edit !== false);
 // Pode criar/excluir projetos, termos e modelos (administrador ou usuário aprovado com edição).
 const canManage = () => isSysAdmin();
 const biReadOnly = () => !!window.SECAP_MEMBER && window.SECAP_MEMBER.bi_edit === false;
@@ -599,6 +605,8 @@ function render() {
         ? isSysAdmin()
         : n === 'bi'
           ? canSeeBI()
+          : n === 'terms'
+            ? canSeeTerms()
           : u.role === 'Administrador' || u.tabs.includes(n));
   if (!allowed(tab)) tab = 'profile';
   $('#app').innerHTML =
@@ -2443,6 +2451,7 @@ function events() {
       db.terms
         .filter(
           (t) =>
+            canSeeTerms() &&
             visible().some((p) => p.id === t.project) &&
             t.deadline &&
             (!filterProject || t.project === filterProject) &&
@@ -2560,7 +2569,7 @@ function terms() {
       'INSTRUMENTOS E COMPROMISSOS',
       'Termos de compromisso',
       'Acompanhe vigências, parceiros e providências vinculadas aos projetos.',
-      canManage() ? btn('Novo termo', 'editTerm()', 'plus', 'primary') : ''
+      canEditTerms() ? btn('Novo termo', 'editTerm()', 'plus', 'primary') : ''
     ) +
     `<div class="banner">${icon(
       'file'
@@ -3333,7 +3342,7 @@ function renderAccountRequests() {
         pending
           ? `<button type="button" class="btn primary sm" onclick="handleAccountRequestAction(${Number(item.id)}, 'approve')">Aprovar</button><button type="button" class="btn danger sm" onclick="handleAccountRequestAction(${Number(item.id)}, 'reject')">Recusar</button>`
           : status === 'aprovada' && item.profile_role === 'usuario'
-            ? `<div class="access-controls-pair">${obrasAccessControl(item)}${typeof biAccessControl === 'function' ? biAccessControl(item) : ''}${projectAccessControl(item)}${roleControl(item)}</div>`
+            ? `<div class="access-controls-pair">${obrasAccessControl(item)}${typeof biAccessControl === 'function' ? biAccessControl(item) : ''}${typeof termsAccessControl === 'function' ? termsAccessControl(item) : ''}${projectAccessControl(item)}${roleControl(item)}</div>`
             : status === 'aprovada' && item.profile_role === 'administrador'
               ? `<div class="access-controls-pair"><span class="role-badge">Administrador</span>${roleControl(item)}</div>`
               : ''
@@ -4164,7 +4173,7 @@ function deleteNote(id) {
 
 function editTerm(id = '') {
   const t = db.terms.find((t) => t.id === id),
-    edit = canManage() || (t && canEdit(db.projects.find((p) => p.id === t.project)));
+    edit = canEditTerms() && (!t || isSysAdmin() || visible().some((p) => p.id === t.project));
   if (!t && !edit) return;
   modal(
     t ? 'Detalhes do termo' : 'Cadastrar termo de compromisso',
@@ -4183,7 +4192,6 @@ function editTerm(id = '') {
     )}<div class="field"><label>Projeto vinculado *</label><select name="project" required ${
       !edit ? 'disabled' : ''
     }>${visible()
-      .filter((p) => !edit || canEdit(p))
       .map(
         (p) =>
           `<option value="${p.id}" ${t?.project === p.id ? 'selected' : ''}>${esc(p.name)}</option>`
@@ -4220,7 +4228,8 @@ function editTerm(id = '') {
 function saveTerm(id) {
   const d = new FormData($('#termForm')),
     p = db.projects.find((p) => p.id === d.get('project'));
-  if (!p || !canEdit(p)) return notify('Selecione um projeto com permissão de edição.');
+  if (!canEditTerms() || !p || !visible().some((visibleProject) => visibleProject.id === p.id))
+    return notify('Você não tem permissão para editar termos neste projeto.');
   const old = db.terms.find((t) => t.id === id);
   if (old && !visible().some((p) => p.id === old.project)) return;
   const v = Object.fromEntries(d);
