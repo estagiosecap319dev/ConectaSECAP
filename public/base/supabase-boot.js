@@ -5,6 +5,7 @@ const APP_SCRIPTS = [
   'base/import-semantics.js',
   'bi/bi-presentation.js',
   'base/app.js',
+  'componentes/chat.js',
   'componentes/first-use-tutorial.js',
   'base/upgrade.js',
   'projetos/templates.js',

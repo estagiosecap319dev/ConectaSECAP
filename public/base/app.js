@@ -43,6 +43,7 @@ const paths = {
   trash: 'M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
+  chat: 'M21 11.5a8.5 8.5 0 0 1-12.2 7.6L3 21l1.9-5.8A8.5 8.5 0 1 1 21 11.5z M8 11h.01 M12 11h.01 M16 11h.01',
 };
 
 function icon(n) {
@@ -344,6 +345,7 @@ const navs = [
   ['solicitacoes', 'Solicitações', 'link'],
   ['okrs', 'Gestão de OKRs', 'link'],
   ['profile', 'Meu perfil', 'user'],
+  ['chat', 'Chat', 'chat'],
   ['notes', 'Minhas anotações', 'note'],
   ['history', 'Auditoria', 'history'],
   ['admin', 'Administração', 'shield'],
@@ -395,6 +397,7 @@ function go(t, id = '') {
   filterProject = '';
   customProjectFilters = t === 'projects' && id ? loadUserProjectFilters(id) : [];
   render();
+  if (t === 'chat') queueMicrotask(() => window.SECAPChat?.onEnter());
   window.scrollTo(0, 0);
 }
 
@@ -600,7 +603,7 @@ function render() {
   }
   const u = me(),
     allowed = (n) =>
-      ['profile', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
+      ['profile', 'chat', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
       (['admin', 'history', 'weekly'].includes(n)
         ? isSysAdmin()
         : n === 'bi'
@@ -3431,9 +3434,20 @@ function page() {
     notes,
     history,
     profile,
+    chat: () => window.SECAPChat?.render() || '<p>Carregando chat…</p>',
     admin,
   }[tab]();
 }
+
+// Contexto somente de leitura usado pelo chat para montar as sugestões de obras visíveis ao usuário.
+window.SECAP_CHAT_WORKS = () => visible().flatMap((project) =>
+  (project.records || []).map((record) => ({
+    id: String(record.id || ''),
+    project_id: String(project.id || ''),
+    name: String(record.nome || record.name || 'Obra sem nome'),
+    project_name: String(project.name || 'Projeto'),
+  })).filter((work) => work.id && work.project_id)
+);
 
 function empty(t, p) {
   return `<div class="empty">${icon('folder')}<h3>${t}</h3><p>${p}</p></div>`;
