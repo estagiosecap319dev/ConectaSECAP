@@ -8,6 +8,7 @@ const APP_SCRIPTS = [
   'componentes/first-use-tutorial.js',
   'base/upgrade.js',
   'projetos/templates.js',
+  'obras/work-photos.js',
   'bi/visual-builder.js',
   'bi/topic-builder.js',
   'base/operational.js',
@@ -771,9 +772,45 @@ async function batchSaveObrasApi(sb, data) {
   return jsonResponse(200, { ok: true, count: rows.length });
 }
 
+async function removeWorkPhotoObjects(sb, projectId, recordId) {
+  const storage = sb.storage.from('work-photos');
+  const folder = recordId ? `${projectId}/${recordId}` : String(projectId);
+  const files = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, error } = await storage.list(folder, { limit: 100, offset });
+    if (error) {
+      // Mantém exclusões de obras funcionando em instalações que ainda não aplicaram a migração.
+      if (/bucket not found|not found/i.test(error.message || '')) return null;
+      return error.message || 'Não foi possível consultar as fotos da obra.';
+    }
+    const page = data || [];
+    files.push(...page);
+    if (page.length < 100) break;
+  }
+  if (!recordId) {
+    for (const folderItem of files.filter((item) => !item.id)) {
+      const error = await removeWorkPhotoObjects(sb, projectId, folderItem.name);
+      if (error) return error;
+    }
+    return null;
+  }
+  const paths = files
+    .filter((item) => item.id && /^[a-f0-9-]+\.webp$/i.test(item.name))
+    .map((item) => `${folder}/${item.name}`);
+  if (!paths.length) return null;
+  const { error } = await storage.remove(paths);
+  return error?.message || null;
+}
+
 async function deleteObraApi(sb, data) {
   const id = data.id;
   if (!id) return jsonResponse(400, { error: 'ID da obra inválido.' });
+  const existing = await sb.from('obras').select('project_id').eq('id', String(id)).maybeSingle();
+  if (existing.error) return jsonResponse(400, { error: `Erro ao consultar a obra: ${existing.error.message}` });
+  if (existing.data) {
+    const photoError = await removeWorkPhotoObjects(sb, existing.data.project_id, String(id));
+    if (photoError) return jsonResponse(400, { error: `Não foi possível excluir as fotos da obra: ${photoError}` });
+  }
   const { data: removed, error } = await sb
     .from('obras')
     .delete()
@@ -815,6 +852,8 @@ async function dropPlanilhaIfEmpty(sb, planilhaId) {
 async function deleteProjectObrasApi(sb, data) {
   const projectId = data.projectId;
   if (!projectId) return jsonResponse(400, { error: 'ID do projeto inválido.' });
+  const photoError = await removeWorkPhotoObjects(sb, String(projectId), '');
+  if (photoError) return jsonResponse(400, { error: `Não foi possível excluir as fotos do projeto: ${photoError}` });
   const { error } = await sb.from('obras').delete().eq('project_id', String(projectId));
   if (error) {
     return jsonResponse(400, {

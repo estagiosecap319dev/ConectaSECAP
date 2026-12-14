@@ -2335,6 +2335,7 @@ editRecord = function (pid, rid = '') {
         </div>
       </div>
       <div class="actions" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        ${window.SECAP_CLOUD ? `<button class="btn secondary" type="button" onclick="openWorkPhotos('${esc(pid)}','${esc(rid)}')">${icon('file')} Fotos da obra</button>` : ''}
         <button class="btn secondary" type="button" onclick="closeFullscreenDetail(); editFields('${pid}')">${icon('edit')} Configurar seções e campos</button>
         ${edit ? `<button class="btn primary" type="button" onclick="closeFullscreenDetail(); openRecordForm('${pid}','${rid}')">${icon('edit')} Editar dados</button>` : ''}
         ${navButtonsHtml}
