@@ -33,9 +33,10 @@
     });
     const bell = bellButton;
     if (bell) {
-      bell.setAttribute('aria-label', count ? `${count} ${count === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : 'Ver próximos prazos');
-      bell.setAttribute('title', count ? 'Novas mensagens no chat' : 'Ver próximos prazos');
-      bell.setAttribute('onclick', count ? "go('chat')" : "go('calendar')");
+      const chatIsOpen = document.querySelector('.crumb b')?.textContent === 'Chat';
+      bell.setAttribute('aria-label', count ? `${count} ${count === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : chatIsOpen ? 'Abrir o chat' : 'Ver próximos prazos');
+      bell.setAttribute('title', count ? 'Novas mensagens no chat' : chatIsOpen ? 'Abrir o chat' : 'Ver próximos prazos');
+      bell.setAttribute('onclick', count || chatIsOpen ? "go('chat')" : "go('calendar')");
     }
   }
 

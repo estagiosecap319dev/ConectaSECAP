@@ -603,8 +603,9 @@ function render() {
   }
   const u = me(),
     chatUnread = Number(window.SECAPChat?.getUnreadCount?.() || 0),
-    notificationAction = chatUnread ? "go('chat')" : "go('calendar')",
-    notificationLabel = chatUnread ? `${chatUnread} ${chatUnread === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : 'Ver próximos prazos',
+    chatOpen = tab === 'chat',
+    notificationAction = chatUnread || chatOpen ? "go('chat')" : "go('calendar')",
+    notificationLabel = chatUnread ? `${chatUnread} ${chatUnread === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : chatOpen ? 'Abrir o chat' : 'Ver próximos prazos',
     allowed = (n) =>
       ['profile', 'chat', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
       (['admin', 'history', 'weekly'].includes(n)
