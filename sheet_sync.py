@@ -342,6 +342,24 @@ class GoogleSheets:
         if data:
             self._call('POST', '/values:batchUpdate', body={'valueInputOption': 'USER_ENTERED', 'data': data})
 
+    def ensure_region_override_column(self, title, header_row):
+        """Acrescenta uma coluna auxiliar sem deslocar as colunas existentes."""
+        meta = self._call('GET', '', {'fields': 'sheets(properties(sheetId,title,gridProperties(columnCount)))'})
+        sheet = next((s['properties'] for s in meta.get('sheets', [])
+                      if s['properties'].get('title') == title), None)
+        if sheet is None:
+            raise SyncError(f'Aba {title} não encontrada para criar a coluna auxiliar.')
+        col = sheet['gridProperties']['columnCount']
+        self._call('POST', ':batchUpdate', body={'requests': [
+            {'appendDimension': {'sheetId': sheet['sheetId'], 'dimension': 'COLUMNS', 'length': 1}},
+            {'updateCells': {'start': {'sheetId': sheet['sheetId'], 'rowIndex': header_row,
+                                       'columnIndex': col},
+                             'rows': [{'values': [{'userEnteredValue':
+                                                   {'stringValue': 'SECAP Região manual'}}]}],
+                             'fields': 'userEnteredValue'}}]})
+        self.__dict__.pop('_memo', None)
+        return col
+
     def append_rows(self, title, rows):
         if rows:
             rng = urllib.parse.quote(f"'{title}'!A1", safe='')
@@ -578,6 +596,20 @@ class Cycle:
         # faria os dois lados se sobrescreverem a cada ciclo quando as fórmulas forem diferentes.
         ignored |= {str(f.get('target')) for f in (project.get('financeFormulas') or []) if f.get('target')}
         synced = {c: f['id'] for c, f in mapping.items() if f['id'] not in ignored and f['id'] != id_field}
+        # Coluna auxiliar fora do mapeamento normal: preserva a fórmula de Região
+        # enquanto aceita valores editados no portal.
+        headers = values[header_row] if header_row < len(values) else []
+        region_override_col = next((c for c, header in enumerate(headers)
+                                    if norm_header(header) == 'secapregiaomanual'), None)
+        if region_override_col is None and not self.dry_run and 'regiao' in synced.values():
+            region_col = next(c for c, fid in synced.items() if fid == 'regiao')
+            if any(region_col < len(row) and isinstance(row[region_col], str)
+                   and row[region_col].startswith('=') for row in formulas[header_row + 1:]):
+                try:
+                    region_override_col = self.sheets.ensure_region_override_column(title, header_row)
+                except SyncError as exc:
+                    self.warn('Não foi possível criar a coluna SECAP Região manual. '
+                              'Compartilhe a planilha como Editor com a conta de serviço. ' + str(exc)[:200])
         id_col = next(c for c, f in mapping.items() if f['id'] == id_field)
 
         # Planilha: chave -> {linha, valores, células com fórmula}
@@ -602,6 +634,8 @@ class Cycle:
                 'vals': {fid: canon(ftype[fid], cell(c, fid)) for c, fid in synced.items()},
                 'formula': {fid for c, fid in synced.items()
                             if c < len(frow) and isinstance(frow[c], str) and frow[c].startswith('=')},
+                'formula_expr': {fid: frow[c] for c, fid in synced.items()
+                                 if c < len(frow) and isinstance(frow[c], str) and frow[c].startswith('=')},
             }
         # Portal: chave -> obra
         db_rows, dup_db, no_key = {}, set(), 0
@@ -662,8 +696,26 @@ class Cycle:
                             diffs.append({'id': key, 'campo': fid, 'portal': dv[:200], 'planilha': sv[:200]})
                         continue
                     if winner == 'portal' and fid in s['formula']:
-                        self.warn(f'ID {key} · {fid}: célula com fórmula na planilha; valor da planilha mantido.')
-                        winner = 'planilha'
+                        if fid == 'regiao' and region_override_col is not None:
+                            row_num = s['row'] + 1
+                            override_ref = f'{col_letter(region_override_col)}{row_num}'
+                            formula = s['formula_expr'][fid]
+                            marker = f'=IF({override_ref}="__SECAP_VAZIO__";'
+                            if not formula.startswith(marker):
+                                wrapped = (f'{marker}"";IF({override_ref}<>"";{override_ref};'
+                                           f'{formula[1:]}))')
+                                cell_writes.append({'range': f"'{title}'!{col_letter(c)}{row_num}",
+                                                    'values': [[wrapped]]})
+                            cell_writes.append({'range': f"'{title}'!{override_ref}",
+                                                'values': [[dv if dv else '__SECAP_VAZIO__']]})
+                            pending_sheet.setdefault(key, {})[fid] = dv
+                            merged[fid] = b[fid] if b and fid in b else sv
+                            self.report['portal_para_planilha'] += 1
+                            continue
+                        # Sem coluna auxiliar, a fórmula não pode ser substituída.
+                        self.warn(f'ID {key} · {fid}: célula com fórmula na planilha; edição do portal preservada, mas não enviada à planilha.')
+                        merged[fid] = b[fid] if b and fid in b else sv
+                        continue
                     if winner == 'planilha':
                         ok, value = db_value(fid, ftype[fid], sv)
                         if not ok:
