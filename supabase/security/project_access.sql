@@ -228,7 +228,7 @@ begin
  if jsonb_typeof(projects)<>'array' or jsonb_typeof(expected_projects)<>'array' then raise exception 'Projetos inválidos.';end if;
  select body into saved from public.app_state where id=1 for update;
  select coalesce(jsonb_agg(p),'[]') into current_visible from jsonb_array_elements(saved->'projects') p where secap_private.project_allowed(p->>'id');
- if current_visible is distinct from expected_projects then raise exception 'Os projetos ou suas permissões mudaram. Recarregue antes de salvar.' using errcode='40001';end if;
+ if current_visible is distinct from expected_projects then raise exception 'Os projetos ou suas permissões mudaram. Recarregue antes de salvar.' using errcode='P0001';end if;
  if (select coalesce(jsonb_agg(p->>'id' order by p->>'id'),'[]') from jsonb_array_elements(projects) p) is distinct from (select coalesce(jsonb_agg(p->>'id' order by p->>'id'),'[]') from jsonb_array_elements(current_visible) p) then raise exception 'Somente administradores podem criar ou excluir pastas de projeto.' using errcode='42501';end if;
  for item in select value from jsonb_array_elements(projects) loop
   if (item - 'records') is distinct from (select p - 'records' from jsonb_array_elements(current_visible) p where p->>'id'=item->>'id') and not secap_private.project_allowed(item->>'id',true) then raise exception 'Você não pode editar este projeto.' using errcode='42501';end if;
