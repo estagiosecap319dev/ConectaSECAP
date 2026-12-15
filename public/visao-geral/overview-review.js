@@ -429,10 +429,10 @@ function overviewStatusPanel(all) {
   const counts=new Map();for(const i of all){const name=i.status||'Não informado';counts.set(name,(counts.get(name)||0)+1);}
   // Status do quadro de Acompanhamento: uma etapa acrescentada lá também aparece aqui (mesmo com 0 obras).
   if(typeof workflowSettings==='function')for(const b of workflowSettings().boards||[])for(const stage of b.stages||[]){const name=typeof workStageStatus==='function'?workStageStatus(stage):canonicalStatus(stage);if(name&&name!=='Ainda não definido'&&!counts.has(name))counts.set(name,0);}
-  const values=[...counts].sort((a,b)=>b[1]-a[1]),max=Math.max(1,...values.map(x=>x[1]));
+  const values=[...counts].sort((a,b)=>b[1]-a[1]);
   const total=all.length;
   setTimeout(()=>drawOverviewStatusChart(values,total),90);
-  return `<section class="panel balanced-status overview-status-panel"><div class="panelhead"><div><h2>Situação das obras</h2><small>Quantidade de obras por situação. Clique na barra para consultar as obras.</small></div></div><div class="panelbody">${values.length?`<div id="overviewStatusChart" class="overview-status-chart" role="img" aria-label="${esc(values.map(([n,c])=>n+': '+c).join('; '))}"></div>`:'<p>Nenhuma obra nesta seleção.</p>'}<small class="overview-status-total">${total} obras nesta visão · nenhuma situação omitida</small></div></section>`;
+  return `<section class="panel balanced-status overview-status-panel"><div class="panelhead"><div><h2>Situação das obras</h2><small>Cada barra representa uma parte do total de obras nesta visão. Clique para consultar as obras.</small></div></div><div class="panelbody">${values.length?`<div id="overviewStatusChart" class="overview-status-chart" role="img" aria-label="${esc(values.map(([n,c])=>n+': '+c).join('; '))}"></div>`:'<p>Nenhuma obra nesta seleção.</p>'}<small class="overview-status-total">${total} obras nesta visão · nenhuma situação omitida</small></div></section>`;
 }
 // Gráfico de barras da "Situação das obras" (ECharts, já carregado pelo portal).
 // Mostra todas as situações, inclusive as etapas do Acompanhamento com 0 obras.
@@ -445,7 +445,7 @@ function drawOverviewStatusChart(values,total) {
   chart.setOption({
     grid:{left:8,right:64,top:6,bottom:6,containLabel:true},
     tooltip:{trigger:'item',confine:true,formatter:p=>`${esc(p.name)}<br><b>${p.value}</b> ${p.value===1?'obra':'obras'} · ${pct(p.value)}% do total`},
-    xAxis:{type:'value',minInterval:1,max:v=>Math.max(1,v.max),axisLabel:{show:false},splitLine:{show:false}},
+    xAxis:{type:'value',min:0,max:Math.max(1,total),minInterval:1,axisLabel:{show:false},splitLine:{show:false}},
     yAxis:{type:'category',inverse:true,data:values.map(v=>v[0]),axisTick:{show:false},axisLine:{show:false},
       axisLabel:{color:'#003249',fontSize:12,width:96,overflow:'break',lineHeight:15}},
     series:[{type:'bar',name:'Obras',barMaxWidth:22,cursor:'pointer',showBackground:true,backgroundStyle:{color:'#eef3f6',borderRadius:[0,4,4,0]},
