@@ -677,6 +677,57 @@ function recordToObraRow(projectId, record) {
   };
 }
 
+const obraAccessError = 'O acesso a esta obra mudou. Peça ao administrador para conferir suas permissões.';
+
+async function checkObraEdits(sb, projectId, edits) {
+  if (!window.SECAP_MEMBER || !edits.length) return [];
+  const uid = window.SECAP_ACTOR_ID;
+  const [state, profile] = await Promise.all([
+    sb.rpc('secap_read_state'),
+    sb.from('profiles').select('email,obras_access').eq('id', uid).single(),
+  ]);
+  if (state.error || profile.error) throw new Error('Falha ao validar o acesso.');
+  const project = state.data?.projects?.find(p => String(p.id) === String(projectId));
+  const email = profile.data.email.trim().toLowerCase();
+  const fields = new Set((state.data?.fieldPermissions?.[email]?.[projectId] || []).map(String));
+  if (!project || profile.data.obras_access !== 'editar')
+    return [{ name: 'Projeto', error: 'Sua conta não tem permissão de edição neste projeto.' }];
+
+  const responsible = project.fields?.find(f => /^respons.vel\s+(pelo\s+)?acompanhamento/i.test(f.name));
+  const failed = [];
+  const removals = [];
+  for (let i = 0; i < edits.length; i += 50) {
+    const batch = edits.slice(i, i + 50);
+    const { data, error } = await sb.from('obras').select('id,dados')
+      .eq('project_id', projectId).in('id', batch.map(item => item.rid));
+    if (error) throw new Error('Falha ao consultar obras.');
+    for (const item of batch) {
+      const name = item.obraNome;
+      const row = data.find(r => String(r.id) === String(item.rid));
+      if (!row) {
+        failed.push({ name, error: obraAccessError });
+        continue;
+      }
+      for (const change of item.changes) {
+        if (!fields.has(String(change.fieldId))) {
+          failed.push({ name, error: 'Sem permissão para editar ' + change.fieldName + '.' });
+          continue;
+        }
+        if (!responsible || change.fieldId !== responsible.id) continue;
+        const names = value => String(value ?? '').trim() ? window.acompanhamentoNames(value) : [];
+        const after = names(change.afterRaw).map(window.acompanhamentoKey);
+        const removed = names(row.dados?.[responsible.id]).filter(n => !after.includes(window.acompanhamentoKey(n)));
+        if (removed.length) removals.push(name + ': ' + removed.join(', '));
+      }
+    }
+  }
+  if (!failed.length && removals.length && !window.confirm(
+    'Você vai remover responsáveis pelo acompanhamento destas obras:\n' + removals.join('\n') +
+    '\n\nSe seu acesso depende desse vínculo, o banco recusará a alteração. Cancele para revisar ou peça a transferência ao administrador. Deseja continuar?'
+  )) return [{ name: 'Revisão', error: 'Gravação cancelada. Volte à edição para conferir os responsáveis.' }];
+  return failed;
+}
+
 async function saveObraApi(sb, data, authUser, authRole) {
   const projectId = String(data.projectId || '');
   const incoming = data.record;
@@ -686,6 +737,7 @@ async function saveObraApi(sb, data, authUser, authRole) {
 
   let record = incoming;
   let rowExists = null;
+  let expectedVersion;
   if (authRole !== 'administrador') {
     // A autorização é conferida no servidor; desabilitar inputs no navegador não é suficiente.
     const { data: stored, error: stateError } = await sb.rpc('secap_read_state');
@@ -720,6 +772,16 @@ async function saveObraApi(sb, data, authUser, authRole) {
 
     rowExists = Boolean(existing.data);
     const fields = Array.isArray(project.fields) ? project.fields : [];
+    if (Array.isArray(data.changedFields)) {
+      if (!rowExists) return jsonResponse(403, { error: obraAccessError });
+      expectedVersion = existing.data.updated_at;
+      const changed = new Set(data.changedFields.map(String));
+      for (const id of changed) {
+        if (!allowed.has(id) || !fields.some(f => String(f.id) === id))
+          return jsonResponse(403, { error: 'A permissão de um campo mudou. Revise a edição com o administrador.' });
+      }
+      for (const id of allowed) if (!changed.has(id)) allowed.delete(id);
+    }
     const original = existing.data ? obraRowToRecord(existing.data) : { id: String(incoming.id) };
     record = { ...original, id: String(incoming.id) };
     for (const field of fields) {
@@ -739,20 +801,19 @@ async function saveObraApi(sb, data, authUser, authRole) {
   let error, written;
   if (rowExists) {
     const { id, project_id, nome_planilha, planilha_id, ...changes } = row;
-    ({ error, data: written } = await sb
-      .from('obras')
-      .update(changes)
-      .eq('id', id)
-      .select('id')
-      .maybeSingle());
+    let update = sb.from('obras').update(changes).eq('id', id);
+    if (expectedVersion) update = update.eq('updated_at', expectedVersion);
+    ({ error, data: written } = await update.select('id').maybeSingle());
   } else {
     ({ error, data: written } = await sb.from('obras').upsert(row).select('id').single());
   }
   if (!error && !written)
     return jsonResponse(403, {
-      error: 'O banco não confirmou a gravação. Verifique a permissão de edição desta obra.',
+      error: 'A obra ou sua permissão mudou durante o salvamento. Confira a versão atual com o administrador.',
     });
   if (error) {
+    if (error.code === '42501' || /row-level security/i.test(error.message))
+      return jsonResponse(403, { error: 'A gravação foi bloqueada pelas permissões da obra. Confira o campo Responsável Acompanhamento. Se precisar mudar o vínculo, peça ajuda ao administrador.' });
     return jsonResponse(400, { error: `Erro ao salvar obra no Supabase: ${error.message}` });
   }
   return jsonResponse(200, { ok: true, obra: row });
@@ -1193,10 +1254,11 @@ async function bootCloud(config) {
   window.SECAP_OBRAS_BACKEND = {
     obraRowToRecord,
     recordToObraRow,
-    saveObra: async (projectId, record) => {
+    checkEdits: (projectId, edits) => checkObraEdits(sb, projectId, edits),
+    saveObra: async (projectId, record, changedFields) => {
       const result = await callObrasApi(
         '/api/obras/save',
-        { projectId, record },
+        { projectId, record, changedFields },
         'Falha ao salvar obra no backend'
       );
       if (!result.ok) warn(`A obra não foi salva no banco: ${result.error}`);

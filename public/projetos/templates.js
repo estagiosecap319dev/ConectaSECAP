@@ -1851,7 +1851,23 @@ function normalizeStagedFieldValue(fieldMeta, rawValue) {
 async function saveStagedObrasToBackend(p, modifiedRecords) {
   const failed = [];
   let saved = 0;
-  if (!p || !Array.isArray(p.records)) return { saved, failed };
+  const backend = window.SECAP_OBRAS_BACKEND;
+  const pending = modifiedRecords.filter(item => !item.saved);
+  if (!p || !Array.isArray(p.records) || (!backend && window.SECAP_AUTH))
+    return { saved, failed: [{ name: 'Projeto', error: 'Não foi possível acessar as obras.' }] };
+  for (const item of pending) {
+    if (!p.records.some(rec => String(rec.id) === String(item.rid)))
+      failed.push({ name: item.obraNome, error: 'Obra indisponível. Confira o acesso com o administrador.' });
+  }
+  if (failed.length) return { saved, failed };
+  if (backend?.checkEdits) {
+    try {
+      failed.push(...await backend.checkEdits(p.id, pending));
+    } catch {
+      failed.push({ name: 'Projeto', error: 'Não foi possível conferir as permissões. Verifique sua conexão.' });
+    }
+    if (failed.length) return { saved, failed };
+  }
   for (const item of modifiedRecords) {
     if (item.saved) continue;
     const targetRec = p.records.find((rec) => String(rec.id) === String(item.rid));
@@ -1861,13 +1877,12 @@ async function saveStagedObrasToBackend(p, modifiedRecords) {
       const fieldMeta = (p.fields || []).find((f) => String(f.id) === String(ch.fieldId));
       next[ch.fieldId] = normalizeStagedFieldValue(fieldMeta, ch.afterRaw);
     }
-    const backend = window.SECAP_OBRAS_BACKEND;
-    const result = backend ? await backend.saveObra(p.id, next) : { ok: true };
+    const result = backend ? await backend.saveObra(p.id, next, item.changes.map(ch => ch.fieldId)) : { ok: true };
     if (!result || !result.ok) {
       failed.push({ name: item.obraNome, error: result?.error || 'erro desconhecido' });
       continue;
     }
-    Object.assign(targetRec, next);
+    Object.assign(targetRec, result.obra ? backend.obraRowToRecord(result.obra) : next);
     item.saved = true;
     const sessionEntry = secapEditSession.records.get(String(item.rid));
     if (sessionEntry) sessionEntry.saved = true;
@@ -2029,12 +2044,20 @@ async function submitExitAuditChecklist() {
     if (failed.length) {
       // Mantém a janela aberta: as obras que falharam continuam pendentes e o
       // usuário pode tentar de novo sem perder as justificativas digitadas.
-      notify(
-        `Não foi possível salvar ${failed.length} obra(s): ${failed
-          .map((f) => `${f.name} (${f.error})`)
-          .join('; ')}. Nada foi registrado na auditoria; tente novamente.`,
-        'error'
-      );
+      saveObraJustificationDrafts();
+      const pendingCount = modifiedRecords.filter(item => !item.saved).length;
+      const message = [
+        `Revisão não concluída. Obras pendentes: ${pendingCount}. Salvas nesta revisão: ${modifiedRecords.length - pendingCount}.`,
+        ...failed.map(f => `${f.name} — ${f.error}`),
+        'As edições e justificativas pendentes estão nesta aba. Use “Voltar à edição” sem recarregar a página.',
+      ].join('\n');
+      const warning = document.getElementById('obraReviewWarning');
+      if (warning) {
+        warning.textContent = message;
+        warning.style.whiteSpace = 'pre-line';
+        warning.hidden = false;
+        warning.scrollIntoView({ block: 'nearest' });
+      } else notify(message, 'error');
       return;
     }
   } finally {
