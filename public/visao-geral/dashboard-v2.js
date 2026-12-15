@@ -256,7 +256,7 @@
 
     var top = attention.slice(0, 6);
     var attHtml = top.length
-      ? '<div class="balanced-table-scroll"><table class="balanced-attention-table"><thead><tr><th>Obra</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th><span class="sr-only">Abrir obra</span></th></tr></thead><tbody>' +
+      ? '<ul class="balanced-attention-list" aria-label="Obras prioritárias">' +
         top
           .map(function (i) {
             var owner = String(val(i.x.r, i.x.p, 'owner') || '').trim();
@@ -268,37 +268,35 @@
               })
             );
             return (
-              '<tr><td><button class="balanced-obra-link" type="button" onclick="editRecord(\'' +
+              '<li class="balanced-attention-item"><div class="balanced-attention-main"><button class="balanced-obra-link" type="button" onclick="editRecord(\'' +
               esc(i.x.p.id) +
               "','" +
               esc(i.x.r.id) +
               '\')">' +
               esc(i.title) +
-              '</button><small>' +
+              '</button><small class="balanced-attention-project">' +
               esc(i.x.p.name) +
               '</small>' +
               (i.x.r.proxima
                 ? '<small class="balanced-next-action">' + esc(i.x.r.proxima) + '</small>'
                 : '') +
-              '</td><td>' +
+              '</div><div class="balanced-attention-meta"><div><span>Responsável</span><strong>' +
               esc(owner || 'Não informado') +
-              '</td><td class="balanced-deadline">' +
-              esc(
-                deadline ? date(deadline) : deadlineCheck.missing ? 'Sem prazo' : 'Conferir data'
-              ) +
-              '</td><td><div class="att-tags">' +
+              '</strong></div><div><span>Prazo</span><strong>' +
+              esc(deadline ? date(deadline) : deadlineCheck.missing ? 'Sem prazo' : 'Conferir data') +
+              '</strong></div></div><div class="balanced-attention-footer"><div class="att-tags">' +
               tags
                 .map(function (t) {
                   return '<span class="att-tag ' + t[0] + '">' + esc(t[1]) + '</span>';
                 })
                 .join('') +
-              '</div></td><td>' +
+              '</div>' +
               openBtn(i.x.p.id, i.x.r.id) +
-              '</td></tr>'
+              '</div></li>'
             );
           })
           .join('') +
-        '</tbody></table></div>'
+        '</ul>'
       : '<div class="balanced-empty">' +
         icon('check') +
         '<b>' +
