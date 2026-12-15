@@ -1203,6 +1203,14 @@
         list
           .slice(0, 150)
           .map(function (i) {
+            var attentionReasons = kind === 'attention'
+              ? (i.idle ? [idleText(i.idleDays) + ' (desde ' + dateTime(i.lastEdit) + ')'] : []).concat(
+                  reasons(i).filter(function (reason) {
+                    return reason[0] !== 'stale' && reason[0] !== 'stop' &&
+                      !(reason[0] === 'late' && i.status === 'Atrasado');
+                  }).map(function (reason) { return reason[1]; })
+                )
+              : [];
             return (
               '<button class="kpi-detail-row" type="button" onclick="closeModal();editRecord(\'' +
               esc(i.x.p.id) +
@@ -1217,9 +1225,7 @@
               esc(i.x.p.name || '') +
               ' · ' +
               esc(i.status) +
-              (kind === 'attention'
-                ? ' · ' + esc(idleText(i.idleDays)) + ' (desde ' + esc(dateTime(i.lastEdit)) + ')'
-                : '') +
+              (attentionReasons.length ? ' · ' + esc(attentionReasons.join(' · ')) : '') +
               '</small></span><span class="kpi-detail-value">' +
               (i.progress !== null ? i.progress + '% ' : '') +
               '</span>' +
