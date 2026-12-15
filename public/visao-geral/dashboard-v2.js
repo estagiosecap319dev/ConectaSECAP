@@ -220,7 +220,7 @@
         'alert',
         'Precisam de atenção',
         attention.length,
-        'Atrasos, paralisações e registros sem alteração',
+        'Atrasos, pontos de atenção e registros sem alteração',
         'orange',
       ],
     ];
@@ -303,7 +303,7 @@
         (all.length
           ? 'Nenhuma obra exige atenção pelos critérios atuais'
           : 'Ainda não há obras cadastradas') +
-        '</b><p>Atrasos, paralisações, pontos de atenção e obras sem alteração há mais de ' +
+        '</b><p>Atrasos, pontos de atenção e obras sem alteração há mais de ' +
         IDLE_DAYS +
         ' dias aparecem aqui.</p></div>';
     var upcoming = upcomingWorks(all);
@@ -409,7 +409,7 @@
       .join('');
   }
   function needsAttention(i) {
-    return !i.finished && !i.cancelled && (i.idle || i.late || i.paralyzed || i.attention);
+    return !i.finished && !i.cancelled && !i.paralyzed && (i.idle || i.late || i.attention);
   }
   function upcomingWorks(all) {
     return all
@@ -1262,10 +1262,10 @@
       return i.late;
     });
     var stop = list.filter(function (i) {
-      return !i.late && (i.paralyzed || i.attention);
+      return !i.late && i.attention;
     });
     var idle = list.filter(function (i) {
-      return !i.late && !i.paralyzed && !i.attention;
+      return !i.late && !i.attention;
     });
     var line = function (i) {
       var owner = String(val(i.x.r, i.x.p, 'owner') || '').trim();
@@ -1288,12 +1288,12 @@
       '',
       '*Total: ' + list.length + ' obra(s)*',
       '🔴 Atrasadas: ' + late.length,
-      '🟡 Paralisadas / ponto de atenção: ' + stop.length,
+      '🟡 Ponto de atenção: ' + stop.length,
       '🔵 Em andamento sem alteração há mais de ' + IDLE_DAYS + ' dias: ' + idle.length,
       '',
     ]
       .concat(sec('🔴', 'Atrasadas', late))
-      .concat(sec('🟡', 'Paralisadas / ponto de atenção', stop))
+      .concat(sec('🟡', 'Ponto de atenção', stop))
       .concat(sec('🔵', 'Sem alteração recente', idle));
     if (!list.length) lines.push('🟢 Nenhuma obra exige atenção no momento.');
     var text = lines.join('\n').trim();
