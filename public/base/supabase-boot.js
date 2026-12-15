@@ -352,6 +352,9 @@ async function handleApi(sb, path, init, search = '') {
   if (path === '/api/obras/save' && method === 'POST') {
     return saveObraApi(sb, await readBody(init), admin.user, admin.role);
   }
+  if (path === '/api/obras/review' && method === 'POST') {
+    return reviewObrasApi(sb, await readBody(init));
+  }
   if (path === '/api/obras/batch-save' && method === 'POST') {
     if (admin.role !== 'administrador') {
       return jsonResponse(403, {
@@ -819,6 +822,23 @@ async function saveObraApi(sb, data, authUser, authRole) {
   return jsonResponse(200, { ok: true, obra: row });
 }
 
+async function reviewObrasApi(sb, data) {
+  const projectId = String(data.projectId || '');
+  const ids = Array.isArray(data.ids) ? [...new Set(data.ids.map(String))] : [];
+  if (!projectId || !ids.length || ids.length > 500 || ids.some(id => !id))
+    return jsonResponse(400, { error: 'Lista de obras para revisão inválida.' });
+  const reviewedAt = new Date().toISOString();
+  const { data: rows, error } = await sb.from('obras')
+    .update({ updated_at: reviewedAt })
+    .eq('project_id', projectId)
+    .in('id', ids)
+    .select('id');
+  if (error) return jsonResponse(403, { error: 'Não foi possível registrar a revisão das obras: ' + error.message });
+  if ((rows || []).length !== ids.length)
+    return jsonResponse(403, { error: 'Uma ou mais obras não estão disponíveis para revisão. Recarregue e confira o acesso.' });
+  return jsonResponse(200, { ok: true, reviewedAt });
+}
+
 async function batchSaveObrasApi(sb, data) {
   const projectId = data.projectId;
   const records = data.records;
@@ -1269,6 +1289,9 @@ async function bootCloud(config) {
       }
       return result;
     },
+    reviewObras: (projectId, ids) => callObrasApi(
+      '/api/obras/review', { projectId, ids }, 'Falha ao registrar a revisão das obras'
+    ),
     batchSave: (projectId, records) =>
       callObrasApi(
         '/api/obras/batch-save',

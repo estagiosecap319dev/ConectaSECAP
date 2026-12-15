@@ -489,7 +489,6 @@ function visualData(p, rs, c) {
         : (b.total ?? -Infinity) - (a.total ?? -Infinity)
     );
   const full = groups.length;
-  groups = groups.slice(0, Math.max(1, Number(c.limit) || 10));
   let names = stacked
     ? [...new Set(rs.map((r) => visualCategory(r[c.series])))]
     : [c.title || 'Medida'];
@@ -1123,7 +1122,7 @@ function visualMount(p, rs, c, preview = false, preparedData = null) {
   if (d.error)
     return `<div class="visual-empty">${icon('chart')}<h3>${esc(c.title || 'Gráfico')}</h3><p>${esc(d.error)}</p></div>`;
   chartMounts.set(id, { p, rs, c, d, preview });
-  return `<div id="${id}" class="echart-canvas" role="img" aria-label="${esc(c.title)} · ${esc(visualTypes[c.type])}" style="height:${biChartHeight(c)}px; width:${biChartWidth(c)}%; margin-inline:auto; --bi-height:${biChartHeight(c)}px" data-bi-size="${c.height || c.widthPercent ? 'custom' : 'default'}"></div>${preview ? '' : visualTable(p, c, d)}<div class="visual-caption">${esc(aggregationNames[c.agg])}${c.agg !== 'count' ? ' de ' + esc(biColumnName(p, c.value)) : ''} · ${d.groups.length} de ${d.full} categorias${d.groups.length < d.full ? ' · seleção limitada às categorias exibidas' : ''}${d.dateOmitted ? ' · ' + d.dateOmitted + ' registros sem data ficaram fora do gráfico' : ''}</div>`;
+  return `<div id="${id}" class="echart-canvas" role="img" aria-label="${esc(c.title)} · ${esc(visualTypes[c.type])}" style="height:${biChartHeight(c)}px; width:${biChartWidth(c)}%; margin-inline:auto; --bi-height:${biChartHeight(c)}px" data-bi-size="${c.height || c.widthPercent ? 'custom' : 'default'}"></div>${preview ? '' : visualTable(p, c, d)}<div class="visual-caption">${esc(aggregationNames[c.agg])}${c.agg !== 'count' ? ' de ' + esc(biColumnName(p, c.value)) : ''} · ${d.full} categorias${d.dateOmitted ? ' · ' + d.dateOmitted + ' registros sem data ficaram fora do gráfico' : ''}</div>`;
 }
 function initVisualMounts() {
   if (typeof echarts === 'undefined') return;
@@ -1622,7 +1621,7 @@ function editVisual(id, key = '') {
       .map(([k, n]) => `<option value="${k}" ${c.order === k ? 'selected' : ''}>${n}</option>`)
       .join(
         ''
-      )}</select></div></div><div class="twocol"><div class="field"><label>Quantidade de categorias</label><select name="limit" aria-label="Limite de categorias">${[5, 10, 15, 20, 30].map((n) => `<option ${Number(c.limit) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field"><label>Paleta</label><select name="palette" aria-label="Paleta do gráfico">${[
+      )}</select></div></div><div class="twocol"><div class="field"><label>Categorias visíveis por vez</label><select name="limit" aria-label="Categorias visíveis por vez">${[5, 10, 15, 20, 30].map((n) => `<option ${Number(c.limit) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field"><label>Paleta</label><select name="palette" aria-label="Paleta do gráfico">${[
       ['institutional', 'Institucional e situações'],
       ['navy', 'Tons de azul'],
       ['finance', 'Financeiro'],
@@ -1938,6 +1937,21 @@ function biImproveOptions(o, c, d) {
     o.grid.right = Math.max(Number(o.grid.right) || 0, 32);
     o.grid.top = Math.max(Number(o.grid.top) || 0, 32);
     o.grid.bottom = Math.max(Number(o.grid.bottom) || 0, o.legend?.show ? 85 : 55);
+    // Todas as categorias seguem disponíveis; o limite define a janela inicial.
+    const axis = x[0]?.type === 'category' ? 'x' : y[0]?.type === 'category' ? 'y' : null;
+    const count = axis === 'x' ? x[0].data?.length : axis === 'y' ? y[0].data?.length : 0;
+    const visibleCount = Math.max(1, Math.min(30, Number(c.limit) || 10));
+    if (axis && count > visibleCount) {
+      const axisIndex = axis === 'x' ? { xAxisIndex: 0 } : { yAxisIndex: 0 };
+      o.dataZoom = [
+        { type: 'inside', ...axisIndex, filterMode: 'none', startValue: 0, endValue: visibleCount - 1 },
+        { type: 'slider', ...axisIndex, filterMode: 'none', startValue: 0, endValue: visibleCount - 1,
+          ...(axis === 'x' ? { top: 3, height: 15 } : { right: 3, width: 15 }),
+          showDetail: false, showDataShadow: false, brushSelect: false }
+      ];
+      if (axis === 'x') o.grid.top = Math.max(Number(o.grid.top) || 0, 48);
+      else o.grid.right = Math.max(Number(o.grid.right) || 0, 48);
+    }
   }
   for (const a of o.series || []) {
     if (a.label?.show && a.type !== 'pie') a.labelLayout = { hideOverlap: true };

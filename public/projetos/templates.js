@@ -1538,7 +1538,7 @@ function hasAnyPendingSessionChanges() {
       // Obra existente: "Salvar alterações" NÃO grava no banco. As alterações ficam guardadas
       // na sessão e só são gravadas ao concluir as justificativas ("Salvar tudo e concluir").
       // Quem sair sem justificar escolhe entre voltar ou descartar (record-discard.js).
-      if (isSessionSave && rid && (diffs.length || hasAnyPendingSessionChanges())) {
+      if (isSessionSave && rid) {
         const p = visible().find((project) => String(project.id) === String(pid));
         if (!p || !canEdit(p)) return;
         const allowed =
@@ -2059,6 +2059,26 @@ async function submitExitAuditChecklist() {
         warning.scrollIntoView({ block: 'nearest' });
       } else notify(message, 'error');
       return;
+    }
+    const unchangedIds = review.filter(item => item.status === 'sem_alteracao').map(item => String(item.recordId));
+    if (unchangedIds.length && window.SECAP_AUTH) {
+      const backend = window.SECAP_OBRAS_BACKEND;
+      if (!backend?.reviewObras) {
+        notify('Não foi possível registrar a revisão das obras no banco.', 'error');
+        return;
+      }
+      for (let offset = 0; offset < unchangedIds.length; offset += 500) {
+        const ids = unchangedIds.slice(offset, offset + 500);
+        const result = await backend.reviewObras(p.id, ids);
+        if (!result?.ok) {
+          notify(result?.error || 'Não foi possível registrar a revisão das obras.', 'error');
+          return;
+        }
+        const reviewed = new Set(ids);
+        for (const record of p.records || []) {
+          if (reviewed.has(String(record.id))) record.updated_at = result.reviewedAt;
+        }
+      }
     }
   } finally {
     exitAuditSubmitting = false;
