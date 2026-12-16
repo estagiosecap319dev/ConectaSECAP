@@ -12,12 +12,12 @@
   --color-secondary: #194621;
   --color-accent: #fff200;
   --color-accent-2: #f37021;
-  --color-bg: #ffffff;
-  --color-surface: #f5f7f8;
-  --color-border: #e5e9ec;
-  --color-text: #202a30;
-  --color-muted: #66737c;
-  --color-focus: #0b6fa4;
+  --color-bg: var(--superficie);
+  --color-surface: var(--superficie-suave);
+  --color-border: var(--borda);
+  --color-text: var(--texto);
+  --color-muted: var(--texto-suave);
+  --color-focus: var(--foco);
 
   --container-max: 1200px;
   --radius-card: 12px;
@@ -43,7 +43,7 @@ body {
   font-family: var(--font);
   font-size: 15px;
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--fundo);
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
@@ -126,7 +126,7 @@ small,
 /* 4. CABEÇALHO -------------------------------------------- */
 .main > header,
 header {
-  background: #fff;
+  background: var(--superficie);
   border-bottom: 1px solid var(--color-border);
   box-shadow: 0 1px 0 rgba(0, 47, 71, 0.03);
 }
@@ -249,7 +249,7 @@ header {
 .project,
 .tcard,
 .kpi-card {
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
@@ -258,7 +258,7 @@ header {
   overflow: hidden;
 }
 .panelhead {
-  background: #fff;
+  background: var(--superficie);
   border-bottom: 1px solid var(--color-border);
   padding-top: 16px;
   padding-bottom: 14px;
@@ -312,8 +312,8 @@ header {
   font-weight: 700;
   min-height: 40px;
   border: 1px solid var(--color-border);
-  background: #fff;
-  color: var(--color-primary);
+  background: var(--superficie);
+  color: var(--texto);
   transition:
     background 0.15s,
     border-color 0.15s,
@@ -367,7 +367,7 @@ label {
 .filters input {
   border: 1px solid #cfd8de;
   border-radius: var(--radius-ctl);
-  background: #fff;
+  background: var(--campo-fundo);
   color: var(--color-text);
   min-height: 42px;
   transition:
@@ -388,7 +388,7 @@ label {
   outline: none !important;
 }
 .search {
-  background: #fff;
+  background: var(--campo-fundo);
   border: 1px solid #cfd8de;
   border-radius: 999px;
 }
@@ -401,7 +401,7 @@ label {
 .tablewrap {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  background: #fff;
+  background: var(--superficie);
   overflow: auto;
 }
 table th {
@@ -417,7 +417,7 @@ table td {
   border-bottom: 1px solid var(--color-border);
 }
 table tbody tr:hover {
-  background: #f9fbfc;
+  background: var(--superficie-suave);
 }
 .tablefoot {
   color: var(--color-muted);
@@ -468,7 +468,7 @@ table tbody tr:hover {
 
 /* 12. LOGIN (hero institucional) -------------------------- */
 .login {
-  background: #fff;
+  background: var(--superficie);
 }
 .loginart {
   background:
@@ -489,7 +489,7 @@ table tbody tr:hover {
   color: var(--color-accent);
 }
 .loginform {
-  background: #fff;
+  background: var(--superficie);
 }
 .loginform h1 {
   font-size: 30px;

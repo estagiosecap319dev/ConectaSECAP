@@ -9,12 +9,12 @@
 
 /* Light containers and dark blue labels throughout the content area. */
 .sidebar button.active,.sidebar button.active svg{color:#FFF200!important}.sidebar button.active{border-left-color:#FFF200!important}
-.panel,.panelhead,.stat,.dkpi,.visual-kpi,.project,.note,.tcard,.custom-section,.page-layout-toolbar,.custom-metric,.topic-kpi{background:#FFF!important;color:#002F47!important}
-.dkpi-num,.dkpi-label,.dkpi-sub,.stat .number,.stat .top,.stat .top span,.stat .foot,.stat .foot b,.stat small,.stat svg,.stat .kpi-link,.stat .kpi-subtext,.visual-kpi strong,.visual-kpi-head,.visual-kpi small,.panelhead h2,.panelhead h3,.panelhead p,.panelhead small,.panelhead>span{color:#002F47!important}
-.dkpi,.stat,.visual-kpi{border:1px solid #d5dfe5!important;box-shadow:0 2px 6px #002f470b!important}
-.dkpi-ico{background:#EDF3F7!important}.dkpi.navy{--k:#002F47}
-.stat .progress,.stat .bar,.dkpi-bar{background:#E5EDF2!important}
-.layout-toolbar-icon{background:#EDF3F7!important;color:#002F47!important}
+.panel,.panelhead,.stat,.dkpi,.visual-kpi,.project,.note,.tcard,.custom-section,.page-layout-toolbar,.custom-metric,.topic-kpi{background:var(--superficie)!important;color:var(--texto)!important}
+.dkpi-num,.dkpi-label,.dkpi-sub,.stat .number,.stat .top,.stat .top span,.stat .foot,.stat .foot b,.stat small,.stat svg,.stat .kpi-link,.stat .kpi-subtext,.visual-kpi strong,.visual-kpi-head,.visual-kpi small,.panelhead h2,.panelhead h3,.panelhead p,.panelhead small,.panelhead>span{color:var(--texto)!important}
+.dkpi,.stat,.visual-kpi{border:1px solid var(--borda)!important;box-shadow:0 2px 6px #002f470b!important}
+.dkpi-ico{background:var(--superficie-suave)!important}.dkpi.navy{--k:var(--marca-fundo)}
+.stat .progress,.stat .bar,.dkpi-bar{background:var(--superficie-suave)!important}
+.layout-toolbar-icon{background:var(--superficie-suave)!important;color:var(--texto)!important}
 .page-container:has(#dashStatus){align-self:start}.page-container:has(#dashStatus)>.panel{height:auto!important}
 .dgrid:has(#dashStatus){align-items:start}
 .agenda-legend{font-size:12px!important;gap:10px 16px!important;line-height:1.65}

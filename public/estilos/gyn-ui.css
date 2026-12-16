@@ -35,17 +35,17 @@
   --gyn-secondary-lime: #72bf44;
   --gyn-secondary-gold: #ffca32;
   /* Neutros funcionais */
-  --gyn-ink: #2a454a;
-  --gyn-ink-secondary: #58595b;
-  --gyn-surface: #f2f4f4;
-  --gyn-canvas: #e1e5e7;
-  --gyn-line: #d8dede;
+  --gyn-ink: var(--texto);
+  --gyn-ink-secondary: var(--texto-suave);
+  --gyn-surface: var(--superficie-suave);
+  --gyn-canvas: var(--fundo);
+  --gyn-line: var(--borda);
   --gyn-control-border: #58595b;
-  --gyn-white: #ffffff;
+  --gyn-white: var(--superficie);
   --gyn-on-dark-muted: #e1e5e7;
   /* Semânticos */
   --gyn-action-bg: var(--gyn-navy);
-  --gyn-action-fg: var(--gyn-white);
+  --gyn-action-fg: var(--texto-na-marca);
   --gyn-accent-bg: var(--gyn-orange);
   --gyn-accent-fg: var(--gyn-navy);
   --gyn-success: #194621;

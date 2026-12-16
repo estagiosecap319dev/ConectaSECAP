@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  --fundo: #edf2f5;
+  --superficie: #ffffff;
+  --texto: #172a34;
+  --texto-suave: #64748b;
+  --borda: #e2e8f0;
+  --marca-fundo: #003856;
+  --texto-na-marca: #ffffff;
+  --destaque: #f37021;
+  --campo-fundo: #ffffff;
+  --superficie-suave: #f5f7f8;
+  --foco: #0b6fa4;
+}
+
+html.modo-escuro {
+  color-scheme: dark;
+  --fundo: #0f1c23;
+  --superficie: #172a34;
+  --texto: #e4ecef;
+  --texto-suave: #adbec8;
+  --borda: #3b5360;
+  --marca-fundo: #1d435b;
+  --texto-na-marca: #ffffff;
+  --destaque: #ff8a45;
+  --campo-fundo: #10222d;
+  --superficie-suave: #203b4a;
+  --foco: #ffb06b;
+}

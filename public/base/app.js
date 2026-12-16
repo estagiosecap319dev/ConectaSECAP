@@ -54,6 +54,11 @@ function toggleDarkMode() {
   const dark = !document.documentElement.classList.contains('modo-escuro');
   document.documentElement.classList.toggle('modo-escuro', dark);
   try { localStorage.setItem('secap_theme', dark ? 'escuro' : 'claro'); } catch (_) {}
+  updateThemeToggle();
+}
+
+function updateThemeToggle() {
+  const dark = document.documentElement.classList.contains('modo-escuro');
   document.querySelectorAll('.theme-toggle').forEach((button) => {
     const label = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
     button.setAttribute('aria-pressed', String(dark));
@@ -62,6 +67,14 @@ function toggleDarkMode() {
     button.textContent = dark ? '☀' : '☾';
   });
 }
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+  let saved = null;
+  try { saved = localStorage.getItem('secap_theme'); } catch (_) {}
+  if (saved === 'escuro' || saved === 'claro') return;
+  document.documentElement.classList.toggle('modo-escuro', event.matches);
+  updateThemeToggle();
+});
 
 function themeToggleMarkup() {
   const dark = document.documentElement.classList.contains('modo-escuro');

@@ -11,12 +11,13 @@
     <script>
       try {
         const savedTheme = localStorage.getItem('secap_theme');
-        const dark = savedTheme === 'escuro' || (!savedTheme && matchMedia('(prefers-color-scheme: dark)').matches);
+        const dark = savedTheme === 'escuro' || (savedTheme !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('modo-escuro', dark);
       } catch (_) {
         document.documentElement.classList.toggle('modo-escuro', matchMedia('(prefers-color-scheme: dark)').matches);
       }
     </script>
+    <link rel="stylesheet" href="estilos/tokens.css" />
     <link rel="icon" type="image/svg+xml" href="assets/img/favicon-goiania.svg" />
     <link rel="apple-touch-icon" href="assets/img/favicon-goiania.svg" />
     <link rel="stylesheet" href="estilos/style.css" />
