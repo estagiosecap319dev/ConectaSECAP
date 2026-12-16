@@ -105,3 +105,75 @@ html.modo-escuro .field .export-column-group label:hover { background: #203b4a; 
 html.modo-escuro .field .export-column-group h4 { filter: brightness(1.35); }
 html.modo-escuro .loginart { background-color: #091821; }
 html.modo-escuro .loginform :is(h1, .eyebrow) { color: #e4ecef; }
+
+/* Acessos, permissões e administração */
+html.modo-escuro :is(.access-summary-card, .access-request, .access-empty, .access-error, .access-loading,
+  .pv-heading, .pv-controls, .pv-metrics > div, .pv-person, .pv-person-body, .pv-work-names > div,
+  .pv-empty, .wp-work, .wp-acomp-chip) {
+  background: #172a34 !important;
+  color: #e4ecef;
+  border-color: #3b5360;
+}
+html.modo-escuro :is(.access-search input, .access-perm select, .kanban-responsible-filter) {
+  background: #10222d;
+  color: #e4ecef;
+  border-color: #607985;
+}
+html.modo-escuro :is(.wp-work:hover, .wp-acomp-chip:hover, .access-filter:hover) { background: #203b4a !important; }
+
+/* Obras, projetos, campos e fotos */
+html.modo-escuro :is(.model-card, .template-choice, .schema-group summary, .record-group summary,
+  details.record-group summary, .edit-cards-grid, .edit-cards-grid .field, .work-photos-upload,
+  .work-photo-card, .oc-tip, .oc-list li, .project .presp-chip) {
+  background: #172a34 !important;
+  color: #e4ecef;
+  border-color: #3b5360;
+}
+html.modo-escuro :is(.template-choice:hover, details.record-group[open] summary) { background: #203b4a !important; }
+
+/* Acompanhamento e agenda */
+html.modo-escuro :is(.board.trello-board.calm-board, .chart-color-settings, .compact-calendar .day.agenda-day,
+  .agenda-row, .meeting-participant-select, .ms-status-select option, .ms-owner-option) {
+  background: #172a34 !important;
+  color: #e4ecef;
+  border-color: #3b5360;
+}
+html.modo-escuro :is(.compact-calendar .agenda-day:hover, .agenda-row:hover) { background: #203b4a !important; }
+
+/* BI, construtor de painéis e gráficos */
+html.modo-escuro :is(.page-layout-toolbar select, .page-container > .empty, .page-container > .tablefoot,
+  .container-tools > div, .hidden-container, .topic-toolbar, .topic-board-card, .dimension-pills,
+  .dimension-pill, .topic-fields-list, .visual-kpi, .layout-option, .layout-mini,
+  .mapping-save, .chart-editor-preview, .chart-editor-preview .echart-canvas, .metric-live-preview,
+  .bi-saved-views-bar, .bi-view-pill, .bi-color-editor, .container-model-windows > div) {
+  background: #172a34 !important;
+  color: #e4ecef;
+  border-color: #3b5360;
+}
+html.modo-escuro :is(.layout-option.selected, .bi-view-pill:hover) { background: #203b4a !important; }
+html.modo-escuro :is(.visual-card:fullscreen, .echart-canvas:fullscreen) { background: #0f1c23 !important; }
+
+/* Visão geral, relatórios, chat e perfil */
+html.modo-escuro :is(.overview-review-panel, .overview-review-grid > button, .overview-review-list article,
+  .overview-mapping, .exec-scope, .exec-detail-row, .content .municipal-work-card,
+  .exec-quality-grid button, .exec-deadline-strip button, .weekly-user, .weekly-chip,
+  .chat-layout, .chat-list-panel, .chat-thread-panel, .chat-message, .chat-work-reference,
+  .chat-composer, .chat-new-panel, .chat-summary-overlay section, .avatar-style-tile,
+  .avatar-live, .avatar-variant, .avatar-option-tabs button, .secap-tour-card) {
+  background: #172a34 !important;
+  color: #e4ecef;
+  border-color: #3b5360;
+}
+html.modo-escuro :is(.overview-review-grid > button:hover, .chat-message:hover) { background: #203b4a !important; }
+html.modo-escuro :is(.dash-project-picker select, .chat-composer select, .chat-new-row select) {
+  background: #10222d;
+  color: #e4ecef;
+  border-color: #607985;
+}
+html.modo-escuro .wp-acomp-chip[data-state="all"] { background: #24658b !important; color: #fff; }
+html.modo-escuro .layout-executive .visual-kpi.spotlight { background: var(--kpi-color, #1d435b) !important; color: #fff; }
+html.modo-escuro .visual-kpi:not(.spotlight) > strong { color: #e4ecef; }
+html.modo-escuro .chat-messages { background: #0f1c23; }
+html.modo-escuro .chat-message.is-mine { background: #1b4650 !important; border-color: #3f7d86; }
+html.modo-escuro .chat-message :is(p, .chat-message-meta, .chat-message-meta strong) { color: #e4ecef; }
+html.modo-escuro .chat-work-reference { background: #10222d !important; }
