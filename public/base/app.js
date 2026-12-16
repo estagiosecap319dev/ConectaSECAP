@@ -50,6 +50,25 @@ function icon(n) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[n] || paths.file}"/></svg>`;
 }
 
+function toggleDarkMode() {
+  const dark = !document.documentElement.classList.contains('modo-escuro');
+  document.documentElement.classList.toggle('modo-escuro', dark);
+  try { localStorage.setItem('secap_theme', dark ? 'escuro' : 'claro'); } catch (_) {}
+  document.querySelectorAll('.theme-toggle').forEach((button) => {
+    const label = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
+    button.setAttribute('aria-pressed', String(dark));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.textContent = dark ? '☀' : '☾';
+  });
+}
+
+function themeToggleMarkup() {
+  const dark = document.documentElement.classList.contains('modo-escuro');
+  const label = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
+  return `<button class="theme-toggle" type="button" aria-label="${label}" title="${label}" aria-pressed="${dark}" onclick="toggleDarkMode()">${dark ? '☀' : '☾'}</button>`;
+}
+
 const uid = () =>
     crypto.randomUUID?.() ||
     'local_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2),
@@ -428,7 +447,7 @@ function login() {
     : registering
       ? `<form onsubmit="event.preventDefault();submitRegistration(this)"><div class="field"><label>Nome completo *</label><input name="name" required maxlength="120" autocomplete="name"></div><div class="field"><label>E-mail *</label><input name="email" type="email" required maxlength="254" autocomplete="email"></div><div class="field"><label>Senha *</label><input name="password" type="password" required minlength="8" maxlength="512" autocomplete="new-password"><small class="password-hint">Mínimo de 8 caracteres, incluindo pelo menos 1 caractere especial (ex.: ! @ # $ %).</small></div><div class="field"><label>Cargo *</label><input name="job_title" required maxlength="120" placeholder="Ex.: Analista de projetos"></div><button class="btn primary" type="submit">Enviar solicitação</button><p id="registerMessage" role="status"></p></form><button class="login-create" type="button" onclick="showLogin()">Voltar para entrar</button>`
       : `<form onsubmit="event.preventDefault();authenticate(this)"><div class="field"><label>E-mail</label><input name="email" type="email" required autocomplete="username"></div><div class="field"><label>Senha</label><input name="password" type="password" required ${window.SECAP_SETUP ? 'minlength="8" maxlength="512" autocomplete="new-password"' : 'maxlength="512" autocomplete="current-password"'}>${window.SECAP_SETUP ? '<small class="password-hint">Mínimo de 8 caracteres, incluindo pelo menos 1 caractere especial (ex.: ! @ # $ %).</small>' : ''}</div><button class="btn primary" type="submit">${window.SECAP_SETUP ? 'Criar administrador' : 'Entrar'}</button><p id="authMessage" role="status"></p></form>${window.SECAP_SETUP ? '' : `<div class="login-divider"><span>ou</span></div><button class="btn google-login" type="button" onclick="googleLogin()"><span class="google-g">G</span> Continuar com Google</button><button class="login-create" type="button" onclick="showRegister()">Criar conta</button><p id="socialAuthMessage" class="social-auth-message" role="status"></p>`}`;
-  return `<div class="stripe"></div><div class="login"><section class="loginart"><img class="loginart-logo" src="assets/img/marca-goiania-horizontal.svg" alt="Prefeitura de Goiânia"><div class="loginart-copy"><h1>Projetos que <em>avançam</em>.<br>Uma cidade que <em>transforma</em>.</h1><span class="loginart-rule" aria-hidden="true"></span><p>Planejamento, acompanhamento e decisões conectados em um só lugar.</p><ul class="loginart-points"><li><b>Planejamento</b><span>Metas e marcos organizados</span></li><li><b>Acompanhamento</b><span>Execução em tempo real</span></li><li><b>Decisões</b><span>Indicadores para a gestão</span></li></ul></div></section><section class="loginform"><div class="eyebrow">PORTAL DE PROJETOS</div><h1>${heading}</h1><p class="subtitle">${subtitle}</p>${accessNoticeMarkup()}${formMarkup}</section></div>`;
+  return `<div class="stripe"></div><div class="login"><section class="loginart"><img class="loginart-logo" src="assets/img/marca-goiania-horizontal.svg" alt="Prefeitura de Goiânia"><div class="loginart-copy"><h1>Projetos que <em>avançam</em>.<br>Uma cidade que <em>transforma</em>.</h1><span class="loginart-rule" aria-hidden="true"></span><p>Planejamento, acompanhamento e decisões conectados em um só lugar.</p><ul class="loginart-points"><li><b>Planejamento</b><span>Metas e marcos organizados</span></li><li><b>Acompanhamento</b><span>Execução em tempo real</span></li><li><b>Decisões</b><span>Indicadores para a gestão</span></li></ul></div></section><section class="loginform">${themeToggleMarkup()}<div class="eyebrow">PORTAL DE PROJETOS</div><h1>${heading}</h1><p class="subtitle">${subtitle}</p>${accessNoticeMarkup()}${formMarkup}</section></div>`;
 }
 
 function showRegister() {
@@ -637,7 +656,7 @@ function render() {
       navs.find((n) => n[0] === tab)?.[1]
     )}</b>${
       projectId ? '<span> / </span><b>Detalhes do projeto</b>' : ''
-    }</div><div class="headright"><span class="version">SECAP · Gestão integrada</span><button class="iconbtn chat-notification-bell" data-chat-notification aria-label="${esc(notificationLabel)}" title="${esc(chatUnread ? 'Novas mensagens no chat' : 'Ver próximos prazos')}" onclick="${notificationAction}">${icon(
+    }</div><div class="headright"><span class="version">SECAP · Gestão integrada</span>${themeToggleMarkup()}<button class="iconbtn chat-notification-bell" data-chat-notification aria-label="${esc(notificationLabel)}" title="${esc(chatUnread ? 'Novas mensagens no chat' : 'Ver próximos prazos')}" onclick="${notificationAction}">${icon(
       'bell'
     )}${window.SECAPChat?.badgeMarkup?.() || ''}</button><div class="user signed-in-profile"><button class="header-avatar-button" type="button" onclick="openAvatarModal()" aria-label="Personalizar avatar de ${esc(u.name)}">${avatarMarkup(u, 'header-profile-avatar')}</button><button class="header-profile-details" type="button" onclick="go('profile')" aria-label="Abrir meu perfil"><b>${esc(u.name)}</b><small>${esc(u.role)} ${icon('down')}</small></button></div></div></header><div class="content">${page()}<footer class="pagefooter"><span>© 2026 Prefeitura de Goiânia · SECAP</span><span>Dados salvos no servidor</span></footer></div></main></div>`;
   if (tab === 'admin' && isSysAdmin()) loadAccountRequests();

@@ -8,6 +8,15 @@
       name="description"
       content="Portal integrado de projetos, obras e termos de compromisso da SECAP."
     />
+    <script>
+      try {
+        const savedTheme = localStorage.getItem('secap_theme');
+        const dark = savedTheme === 'escuro' || (!savedTheme && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('modo-escuro', dark);
+      } catch (_) {
+        document.documentElement.classList.toggle('modo-escuro', matchMedia('(prefers-color-scheme: dark)').matches);
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="assets/img/favicon-goiania.svg" />
     <link rel="apple-touch-icon" href="assets/img/favicon-goiania.svg" />
     <link rel="stylesheet" href="estilos/style.css" />
@@ -47,6 +56,7 @@
     <link rel="stylesheet" href="estilos/mobile.css" />
     <link rel="stylesheet" href="componentes/first-use-tutorial.css" />
     <link rel="stylesheet" href="componentes/chat.css" />
+    <link rel="stylesheet" href="estilos/dark-mode.css" />
 </head>
   <body>
     <div id="app"></div>

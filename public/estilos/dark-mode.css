@@ -1,0 +1,93 @@
+/* Tema escuro do portal. Carregado após as demais folhas para cobrir componentes legados. */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--gyn-line, #d8dede);
+  border-radius: 10px;
+  background: var(--gyn-white, #fff);
+  color: var(--gyn-ink, #2a454a);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--gyn-orange, #f37021); }
+.theme-toggle:focus-visible { outline: 3px solid var(--gyn-focus-color, #f37021); outline-offset: 2px; }
+.loginform .theme-toggle { position: absolute; top: 20px; right: 20px; }
+.loginform { position: relative; }
+
+html.modo-escuro {
+  color-scheme: dark;
+  --gyn-navy: #1d435b;
+  --gyn-ink: #e4ecef;
+  --gyn-ink-secondary: #adbec8;
+  --gyn-surface: #162b38;
+  --gyn-canvas: #0f1c23;
+  --gyn-line: #3b5360;
+  --gyn-control-border: #78909b;
+  --gyn-white: #172a34;
+  --gyn-on-dark-muted: #d5e3e9;
+  --gyn-focus-color: #ffb06b;
+  --gyn-success-bg: #173b30;
+  --gyn-error-bg: #462b30;
+  --gyn-info-bg: #1c3a4b;
+  --gyn-orange-bg: #493321;
+  --color-primary: #a9d9f2;
+  --color-primary-600: #86c6e9;
+  --color-bg: #0f1c23;
+  --color-surface: #162b38;
+  --color-border: #3b5360;
+  --color-text: #e4ecef;
+  --color-muted: #adbec8;
+  --color-focus: #ffb06b;
+  --navy: #a9d9f2;
+  --deep: #091821;
+  --ink: #e4ecef;
+  --muted: #adbec8;
+  --line: #3b5360;
+  --bg: #0f1c23;
+  --white: #172a34;
+}
+
+html.modo-escuro body,
+html.modo-escuro .main,
+html.modo-escuro .content,
+html.modo-escuro .login { background-color: #0f1c23; color: #e4ecef; }
+html.modo-escuro .main > header { background: #172a34 !important; color: #e4ecef; border-color: #3b5360; }
+html.modo-escuro .main > header :is(button, .crumb, .version, .user) { color: #e4ecef; }
+html.modo-escuro .sidebar { background: #091821 !important; }
+html.modo-escuro :is(.panel, .detail-card, .note, .project, .tcard, .kpi-detail-row, .card, .rcard, .dkpi, .dialog, #modal .modal, .modal, .tablewrap, .loginform, .page-container, .container-content) {
+  background-color: #172a34 !important;
+  color: #e4ecef;
+  border-color: #3b5360;
+}
+html.modo-escuro :is(.panelhead, .dialogbody, .dialogfoot, .tablefoot, .panelbody) { background-color: #172a34; color: #e4ecef; border-color: #3b5360; }
+html.modo-escuro :is(h1, h2, h3, h4, h5, .pagehead h1, .panelhead h2, .panelhead h3, .subtitle, .field label, td, .tablewrap td) { color: #e4ecef; }
+html.modo-escuro :is(p, small, .muted, .pagefooter, .panelhead p, .panelhead small, .panelhead span) { color: #adbec8; }
+html.modo-escuro :is(input, select, textarea, .field input, .field select, .field textarea, .search, .search input) {
+  background-color: #10222d;
+  color: #e4ecef;
+  border-color: #607985;
+}
+html.modo-escuro :is(input, textarea)::placeholder { color: #9cabb3; }
+html.modo-escuro :is(.btn:not(.primary), .iconbtn, .textbtn, .theme-toggle) { background-color: #213a49; color: #e4ecef; border-color: #607985; }
+html.modo-escuro :is(.btn.primary, button.primary) { background-color: #24658b; color: #fff; }
+html.modo-escuro :is(th, .tablewrap th, .tablewrap thead th, thead th, .dialoghead) { background-color: #1d435b; color: #fff; }
+html.modo-escuro :is(td, .tablewrap td, tr, .field, .tabs, .seg, .viewswitch) { border-color: #3b5360; }
+html.modo-escuro tbody tr:hover td { background-color: #203b4a; }
+html.modo-escuro :is(.seg button, .viewswitch button, .tabs button) { color: #e4ecef; }
+html.modo-escuro :is(.seg button.active, .viewswitch button.active, .tabs button.active) { color: #fff; }
+html.modo-escuro a { color: #8fd1f2; }
+html.modo-escuro :is(.stat, .stat.kpi-card) { background-color: #1d435b; color: #fff; }
+html.modo-escuro :is(.rcard, .dkpi, .project, .tcard) { color: #e4ecef; }
+html.modo-escuro :is(.view-toggle button.is-on, .search, .rename-input) { background: #172a34; color: #e4ecef; }
+html.modo-escuro .version { background: #213a49; color: #e4ecef; }
+html.modo-escuro .page-container > .container-content > .dkpi { background: #172a34 !important; border-color: #3b5360 !important; }
+html.modo-escuro .field .export-column-group { background: #172a34; }
+html.modo-escuro .field .export-column-group label { background: #10222d; color: #e4ecef; }
+html.modo-escuro .field .export-column-group label:hover { background: #203b4a; }
+html.modo-escuro .field .export-column-group h4 { filter: brightness(1.35); }
+html.modo-escuro .loginart { background-color: #091821; }
+html.modo-escuro .loginform :is(h1, .eyebrow) { color: #e4ecef; }
