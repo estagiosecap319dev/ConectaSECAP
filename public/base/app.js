@@ -5091,24 +5091,33 @@ function saveExternalLinkProject() {
 function openExport(pid = '') {
   const projects = visible().filter((p) => !pid || p.id === pid),
     recordsToExport = exportRecords(pid);
-  const fields = [...new Map(projects.flatMap((p) => p.fields).map((f) => [f.id, f])).values()];
+  const fields = groupedExportFields(projects);
+  const groups = [...new Set(['Informações', ...fields.map((f) => exportFieldGroup(f))])];
   modal(
     'Exportar dados',
     `<p class="subtitle">${
       recordsToExport.length
-    } obra(s) no conjunto selecionado. Escolha o formato e as colunas do arquivo.</p><div class="field"><label>Formato do arquivo</label><select id="exportFormat"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></div><div class="field"><div class="export-column-heading"><label>Colunas incluídas</label><div><button type="button" class="textbtn" onclick="setExportColumns(true)">Selecionar todas</button><button type="button" class="textbtn" onclick="setExportColumns(false)">Limpar todas</button></div></div><div class="export-columns"><label><input type="checkbox" name="exportField" value="__project" checked><span>Projeto</span></label>${fields
-      .map(
-        (f) =>
-          `<label><input type="checkbox" name="exportField" value="${esc(
-            f.id
-          )}" checked><span>${esc(f.name)}</span></label>`
-      )
-      .join('')}</div></div>`,
+    } obra(s) no conjunto selecionado. Escolha o formato e as colunas do arquivo.</p><div class="field"><label>Formato do arquivo</label><select id="exportFormat"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></div><div class="field"><div class="export-column-heading"><label>Colunas incluídas</label><div><button type="button" class="textbtn" onclick="setExportColumns(true)">Selecionar todas</button><button type="button" class="textbtn" onclick="setExportColumns(false)">Limpar todas</button></div></div><div class="export-columns">${groups.map((group) => `<section class="export-column-group"><h4>${esc(group)}</h4><div>${group === 'Informações' ? '<label><input type="checkbox" name="exportField" value="__project" checked><span>Projeto</span></label>' : ''}${fields.filter((f) => exportFieldGroup(f) === group).map((f) => `<label><input type="checkbox" name="exportField" value="${esc(f.id)}" checked><span>${esc(f.name)}</span></label>`).join('')}</div></section>`).join('')}</div></div>`,
     btn('Cancelar', 'closeModal()', 'close') +
       `<button class="btn primary" type="button" onclick="performExport('${pid}')">${icon(
         'download'
       )} Exportar arquivo</button>`
   );
+}
+
+function exportFieldGroup(field) {
+  const group = field.group || autoFieldGroup(field);
+  return group === 'Essenciais' ? 'Informações' : group;
+}
+
+function groupedExportFields(projects) {
+  const fields = [...new Map(projects.flatMap((p) => p.fields).map((f) => [f.id, f])).values()];
+  const order = ['Informações', 'Acompanhamento', 'Financeiro'];
+  return fields.sort((a, b) => {
+    const aGroup = exportFieldGroup(a), bGroup = exportFieldGroup(b);
+    const aRank = order.indexOf(aGroup), bRank = order.indexOf(bGroup);
+    return (aRank < 0 ? order.length : aRank) - (bRank < 0 ? order.length : bRank) || aGroup.localeCompare(bGroup, 'pt-BR');
+  });
 }
 
 function exportRecords(pid = '') {
@@ -5132,7 +5141,7 @@ function performExport(pid = '') {
   const selected = [...document.querySelectorAll('input[name="exportField"]:checked')].map(
       (x) => x.value
     ),
-    fields = [...new Map(ps.flatMap((p) => p.fields).map((f) => [f.id, f])).values()].filter((f) =>
+    fields = groupedExportFields(ps).filter((f) =>
       selected.includes(f.id)
     );
   if (!selected.length) {
@@ -5145,24 +5154,30 @@ function performExport(pid = '') {
   }));
   const format = $('#exportFormat').value;
   const safe = (v) => String(v ?? '').replace(/[=+@]/g, "'$&");
+  const columns = [
+    ...(selected.includes('__project') ? [{ name: 'Projeto', group: 'Informações' }] : []),
+    ...fields.map((f) => ({ name: f.name, group: exportFieldGroup(f) })),
+  ];
+  const headers = columns.map((column) => column.name);
+  const groupHeaders = columns.map((column, index) => index && columns[index - 1].group === column.group ? '' : column.group);
   if (format === 'csv') {
-    const headers = Object.keys(data[0] || {
-      ...(selected.includes('__project') ? { Projeto: '' } : {}),
-      ...Object.fromEntries(fields.map((f) => [f.name, ''])),
-    }),
-      q = (v) => '"' + safe(v).replace(/"/g, '""') + '"',
+    const q = (v) => '"' + safe(v).replace(/"/g, '""') + '"',
       csv =
         '\ufeff' +
-        [headers, ...data.map((r) => headers.map((h) => r[h]))]
+        [groupHeaders, headers, ...data.map((r) => headers.map((h) => r[h]))]
           .map((row) => row.map(q).join(';'))
           .join('\r\n');
     downloadBlob(csv, 'secap-projetos-obras.csv', 'text/csv;charset=utf-8');
   } else if (window.XLSX) {
-    const ws = XLSX.utils.json_to_sheet(data, { header: [
-      ...(selected.includes('__project') ? ['Projeto'] : []),
-      ...fields.map((f) => f.name),
-    ] }),
+    const ws = XLSX.utils.aoa_to_sheet([groupHeaders, headers, ...data.map((r) => headers.map((h) => r[h]))]),
       wb = XLSX.utils.book_new();
+    ws['!merges'] = [];
+    for (let start = 0; start < columns.length;) {
+      let end = start;
+      while (end + 1 < columns.length && columns[end + 1].group === columns[start].group) end++;
+      if (end > start) ws['!merges'].push({ s: { r: 0, c: start }, e: { r: 0, c: end } });
+      start = end + 1;
+    }
     XLSX.utils.book_append_sheet(wb, ws, 'Obras');
     XLSX.writeFile(wb, 'secap-projetos-obras.xlsx');
   } else {
