@@ -17,6 +17,10 @@
 .theme-toggle:focus-visible { outline: 3px solid var(--gyn-focus-color, #f37021); outline-offset: 2px; }
 .loginform .theme-toggle { position: absolute; top: 20px; right: 20px; }
 .loginform { position: relative; }
+@media (max-width: 720px) {
+  .main > header .theme-toggle { width: 36px; height: 36px; font-size: 20px; }
+  .loginform .theme-toggle { top: 14px; right: 14px; }
+}
 
 html.modo-escuro {
   color-scheme: dark;
@@ -28,6 +32,8 @@ html.modo-escuro {
   --gyn-line: #3b5360;
   --gyn-control-border: #78909b;
   --gyn-white: #172a34;
+  --gyn-action-fg: #ffffff;
+  --gyn-accent-fg: #091821;
   --gyn-on-dark-muted: #d5e3e9;
   --gyn-focus-color: #ffb06b;
   --gyn-success-bg: #173b30;
@@ -58,12 +64,20 @@ html.modo-escuro .login { background-color: #0f1c23; color: #e4ecef; }
 html.modo-escuro .main > header { background: #172a34 !important; color: #e4ecef; border-color: #3b5360; }
 html.modo-escuro .main > header :is(button, .crumb, .version, .user) { color: #e4ecef; }
 html.modo-escuro .sidebar { background: #091821 !important; }
+html.modo-escuro .sidebar :is(.brand, .sidebar-profile, .sidebarfooter) { background-color: #091821 !important; border-color: #315061; }
+html.modo-escuro .sidebar :is(.nav, .navlabel, .sidebar-profile-copy) { color: #d5e3e9; }
+html.modo-escuro .sidebar .nav:hover { background: #203b4a; color: #fff; }
+html.modo-escuro .sidebar .nav.active { background: #1d435b; color: #fff; }
+html.modo-escuro .stripe { background: linear-gradient(90deg, #1d435b 0 55%, #fff200 55% 70%, #f37021 70% 85%, #268c48 85%); }
 html.modo-escuro :is(.panel, .detail-card, .note, .project, .tcard, .kpi-detail-row, .card, .rcard, .dkpi, .dialog, #modal .modal, .modal, .tablewrap, .loginform, .page-container, .container-content) {
   background-color: #172a34 !important;
   color: #e4ecef;
   border-color: #3b5360;
 }
 html.modo-escuro :is(.panelhead, .dialogbody, .dialogfoot, .tablefoot, .panelbody) { background-color: #172a34; color: #e4ecef; border-color: #3b5360; }
+html.modo-escuro :is(.filters, .filters .search, .export-columns, #search-suggest, .sg-ico) { background: #172a34; color: #e4ecef; border-color: #3b5360; }
+html.modo-escuro :is(.sg-item:hover, .sg-item.is-active, .att-row:hover) { background: #203b4a; }
+html.modo-escuro :is(.filters input, .filters select, .admin-filter input, .admin-filter select) { background: #10222d; color: #e4ecef; }
 html.modo-escuro :is(h1, h2, h3, h4, h5, .pagehead h1, .panelhead h2, .panelhead h3, .subtitle, .field label, td, .tablewrap td) { color: #e4ecef; }
 html.modo-escuro :is(p, small, .muted, .pagefooter, .panelhead p, .panelhead small, .panelhead span) { color: #adbec8; }
 html.modo-escuro :is(input, select, textarea, .field input, .field select, .field textarea, .search, .search input) {
