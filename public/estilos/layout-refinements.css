@@ -1088,9 +1088,16 @@ body.menu-collapsed .sidebar-resizer {
 .field .export-column-group + .export-column-group {
   margin-top: 16px;
 }
+.field .export-column-group {
+  border-left: 4px solid var(--export-group-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--export-group-bg);
+}
 .field .export-column-group h4 {
   margin: 0 0 8px;
   font-size: 14px;
+  color: var(--export-group-color);
 }
 .field .export-column-group > div {
   display: grid;
@@ -1115,7 +1122,11 @@ body.menu-collapsed .sidebar-resizer {
   border-radius: 6px;
 }
 .field .export-columns label:hover {
-  background: #eef3f6;
+  background: var(--export-group-bg);
+}
+.field .export-column-group label {
+  border-color: var(--export-group-color);
+  background: #fff;
 }
 .field .export-columns input[type="checkbox"] {
   flex: 0 0 auto;
@@ -1128,7 +1139,7 @@ body.menu-collapsed .sidebar-resizer {
   border-radius: 0;
   background: none;
   box-shadow: none;
-  accent-color: #003856;
+  accent-color: var(--export-group-color, #003856);
 }
 
 /* Exportar → Resumo semanal: mensagem pronta para copiar */

@@ -808,7 +808,7 @@ async function saveObraApi(sb, data, authUser, authRole) {
     if (expectedVersion) update = update.eq('updated_at', expectedVersion);
     ({ error, data: written } = await update.select('id').maybeSingle());
   } else {
-    ({ error, data: written } = await sb.from('obras').upsert(row).select('id').single());
+    ({ error, data: written } = await sb.from('obras').insert(row).select('id').single());
   }
   if (!error && !written)
     return jsonResponse(403, {
@@ -816,7 +816,9 @@ async function saveObraApi(sb, data, authUser, authRole) {
     });
   if (error) {
     if (error.code === '42501' || /row-level security/i.test(error.message))
-      return jsonResponse(403, { error: 'A gravação foi bloqueada pelas permissões da obra. Confira o campo Responsável Acompanhamento. Se precisar mudar o vínculo, peça ajuda ao administrador.' });
+      return jsonResponse(403, { error: /row-level security/i.test(error.message)
+        ? 'A política de acesso do Supabase bloqueou esta obra. Confira a permissão de edição no projeto e a seleção de obras do usuário.'
+        : `A gravação foi bloqueada: ${error.message}` });
     return jsonResponse(400, { error: `Erro ao salvar obra no Supabase: ${error.message}` });
   }
   return jsonResponse(200, { ok: true, obra: row });
