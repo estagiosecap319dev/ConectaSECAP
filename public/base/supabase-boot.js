@@ -37,7 +37,6 @@ const APP_SCRIPTS = [
   'acompanhamento/work-responsible-monitor.js',
   'componentes/saving-indicator.js',
   'componentes/sidebar-resize.js',
-  'obras/record-field-search.js',
   'relatorios/weekly-summary.js',
   'projetos/finance-formulas.js',
   'obras/record-discard.js',

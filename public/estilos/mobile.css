@@ -286,6 +286,45 @@
   width: 100%;
   box-sizing: border-box;
 }
+#modal .record-section-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0 0;
+  border-bottom: 1px solid #dbe5eb;
+  scrollbar-width: thin;
+}
+#modal .record-section-tab {
+  flex: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: #43576a;
+  padding: 11px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#modal .record-section-tab:hover,
+#modal .record-section-tab:focus-visible {
+  background: #edf4f8;
+  color: #003e5d;
+}
+#modal .record-section-tab[aria-selected="true"] {
+  border-bottom-color: #f37021;
+  color: #003e5d;
+  background: #f5f9fb;
+}
+html.modo-escuro #modal .record-section-tab {
+  color: var(--texto);
+}
+html.modo-escuro #modal .record-section-tab[aria-selected="true"] {
+  background: var(--superficie);
+  color: var(--texto);
+}
 @media (max-width: 700px) {
   #modal .record-edit-dialog .dialoghead {
     gap: 10px;
