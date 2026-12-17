@@ -240,100 +240,269 @@
   z-index: 999999;
 }
 #modal .record-edit-dialog {
+  --record-edit-gutter: clamp(16px, 4vw, 56px);
+  --record-edit-bg: var(--gyn-surface);
+  --record-edit-card: var(--gyn-white);
+  --record-edit-border: var(--gyn-line);
   width: 100vw !important;
   max-width: 100vw !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
   border-radius: 0;
 }
 #modal .record-edit-dialog .dialoghead {
-  gap: 18px;
-  padding: 14px 32px;
+  display: grid;
+  grid-template:
+    "back nav close" auto
+    "title title title" auto
+    "meta meta meta" auto / minmax(0, 1fr) auto auto;
+  gap: 6px 12px;
+  padding: 10px var(--record-edit-gutter) 16px;
+}
+#modal .record-edit-dialog .dialoghead > .iconbtn {
+  grid-area: close;
+  justify-self: end;
 }
 #modal .record-edit-dialog .record-edit-back {
+  grid-area: back;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex: none;
   color: inherit;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 #modal .record-edit-dialog .record-edit-title {
+  grid-area: title;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  flex: 1;
   min-width: 0;
   margin: 0;
 }
 #modal .record-edit-dialog .record-edit-title span {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: #d8e8f0;
 }
-#modal .record-edit-dialog .record-edit-title small {
+#modal .record-edit-dialog .record-edit-title strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 17px;
+  overflow-wrap: anywhere;
+  font-size: clamp(19px, 3vw, 32px);
+  line-height: 1.2;
   font-weight: 700;
   color: #fff;
-  opacity: 1;
+}
+#modal .record-edit-dialog .record-edit-metadata {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 13px;
+  color: #d8e8f0;
+}
+#modal .record-edit-dialog .record-edit-nav {
+  grid-area: nav;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#modal .record-edit-dialog .record-edit-nav .btn {
+  background: transparent;
+  border: 1px solid #ffffff80;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+#modal .record-edit-dialog .record-edit-nav .btn:hover:not(:disabled) {
+  background: #ffffff1a;
+  border-color: #fff;
+}
+#modal .record-edit-dialog .record-edit-nav .btn:disabled {
+  opacity: .6;
 }
 #modal .record-edit-dialog .dialogbody {
-  width: 100%;
-  box-sizing: border-box;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px var(--record-edit-gutter) 24px;
+  background: var(--record-edit-bg);
 }
-#modal .record-section-tabs {
+#modal .record-edit-dialog .record-edit-content {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+#modal .record-edit-dialog :is(.record-form-intro, .record-form-tools, .record-section-heading) {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 8px 0 0;
-  border-bottom: 1px solid #dbe5eb;
-  scrollbar-width: thin;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#modal .record-edit-dialog .record-form-intro {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+#modal .record-edit-dialog .record-edit-layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+#modal .record-edit-dialog .record-edit-layout.has-sections {
+  grid-template-columns: clamp(190px, 22vw, 250px) minmax(0, 1fr);
+}
+#modal .record-edit-dialog :is(.record-edit-sections, .edit-section-group) {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(14px, 2vw, 26px);
+  background: var(--record-edit-card);
+  border: 1px solid var(--record-edit-border);
+  border-radius: var(--gyn-radius);
+}
+#modal .record-edit-dialog .record-edit-sections {
+  position: sticky;
+  top: 0;
+  padding: 14px;
+}
+#modal .record-edit-dialog #recordSectionsHeading {
+  padding: 4px 10px 10px;
+  font-weight: 700;
+}
+#modal .record-edit-dialog #recordSectionTabs {
+  display: grid;
+  gap: 4px;
 }
 #modal .record-section-tab {
-  flex: none;
   border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-inline-start: 3px solid transparent;
+  border-radius: 6px;
   background: transparent;
-  color: #43576a;
-  padding: 11px 16px;
+  color: inherit;
+  min-height: 44px;
+  padding: 8px 10px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  white-space: nowrap;
 }
 #modal .record-section-tab:hover,
 #modal .record-section-tab:focus-visible {
-  background: #edf4f8;
-  color: #003e5d;
+  background: var(--record-edit-bg);
 }
 #modal .record-section-tab[aria-selected="true"] {
-  border-bottom-color: #f37021;
-  color: #003e5d;
-  background: #f5f9fb;
+  border-inline-start-color: var(--gyn-orange);
+  background: var(--gyn-orange-bg);
 }
-html.modo-escuro #modal .record-section-tab {
-  color: var(--texto);
+#modal .record-edit-dialog .record-section-picker {
+  display: none;
 }
-html.modo-escuro #modal .record-section-tab[aria-selected="true"] {
-  background: var(--superficie);
-  color: var(--texto);
+#modal .record-edit-dialog .section-group-header {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+  padding: 0;
 }
-@media (max-width: 700px) {
-  #modal .record-edit-dialog .dialoghead {
-    gap: 10px;
-    padding: 12px;
+#modal .record-edit-dialog .section-group-header h2 {
+  font-size: clamp(18px, 2.4vw, 24px);
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+#modal .record-edit-dialog .edit-cards-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 22px;
+}
+#modal .record-edit-dialog .edit-cards-grid .field {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#modal .record-edit-dialog .edit-cards-grid .field:has(textarea, [name="nome"]) {
+  grid-column: 1 / -1;
+}
+#modal .record-edit-dialog .edit-cards-grid .field :is(label, small) {
+  overflow-wrap: anywhere;
+}
+#modal .record-edit-dialog .edit-cards-grid .field :is(input, select, textarea) {
+  max-width: 100%;
+}
+#modal .record-edit-dialog .dialogfoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px var(--record-edit-gutter);
+  background: var(--record-edit-card);
+  border-color: var(--record-edit-border);
+}
+#modal .record-edit-dialog .record-edit-delete {
+  margin-inline-end: auto;
+}
+#modal .record-edit-dialog .record-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+}
+#modal .record-edit-dialog .record-edit-actions .primary:not(:disabled) {
+  background: var(--gyn-orange);
+  border-color: var(--gyn-orange);
+  color: #001e2f;
+}
+#modal .record-edit-dialog .record-edit-actions .primary:hover:not(:disabled) {
+  background: #ff873f;
+}
+html.modo-escuro #modal .record-edit-dialog {
+  --record-edit-bg: var(--superficie-suave);
+  --record-edit-card: var(--superficie);
+  --record-edit-border: var(--borda);
+}
+@media (max-width: 850px) {
+  #modal .record-edit-dialog .record-edit-layout.has-sections {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  #modal .record-edit-dialog .record-edit-back span {
+  #modal .record-edit-dialog .record-edit-sections {
+    position: static;
+  }
+  #modal .record-edit-dialog :is(#recordSectionsHeading, #recordSectionTabs) {
     display: none;
   }
-  #modal .record-edit-dialog .dialogfoot {
-    padding: 12px;
+  #modal .record-edit-dialog .record-section-picker {
+    display: block;
+  }
+  #modal .record-edit-dialog .record-section-picker select {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  #modal .record-edit-dialog .dialoghead {
+    grid-template:
+      "back close" auto
+      "title title" auto
+      "meta meta" auto
+      "nav nav" auto / minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  #modal .record-edit-dialog .edit-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modal .record-edit-dialog .dialogfoot .btn {
+    padding-inline: 10px;
   }
 }

@@ -2195,7 +2195,7 @@ async function submitExitAuditChecklist() {
         const backBtn = ev.target?.closest?.(
           '#modal .dialoghead button, #modal .modal-back-btn, #modal [data-modal-back]'
         );
-        if (!backBtn) return;
+        if (!backBtn || backBtn.closest('.record-edit-nav')) return;
 
         if (hasAnyPendingSessionChanges()) {
           ev.preventDefault();
@@ -2334,19 +2334,22 @@ function selectRecordSectionTab(index) {
   const tabs = [...document.querySelectorAll('#recordSectionTabs [role="tab"]')];
   const sections = [...form?.querySelectorAll('.edit-section-group') || []];
   if (!tabs.length || index < 0 || index >= tabs.length) return;
+  const changed = sections[index].hidden;
   tabs.forEach((tab, tabIndex) => {
     const active = tabIndex === index;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
     sections[tabIndex].hidden = !active;
   });
+  document.getElementById('recordSectionSelect').value = String(index);
+  if (changed) form.closest('.dialogbody').scrollTop = 0;
   recordSectionTabByProject.set(String(form.dataset.projectId), index);
 }
 
 function onRecordSectionTabKeydown(event, index) {
   const tabs = [...document.querySelectorAll('#recordSectionTabs [role="tab"]')];
-  const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
-    : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+  const next = event.key === 'ArrowDown' ? (index + 1) % tabs.length
+    : event.key === 'ArrowUp' ? (index - 1 + tabs.length) % tabs.length
     : event.key === 'Home' ? 0
     : event.key === 'End' ? tabs.length - 1 : -1;
   if (next < 0) return;
@@ -2383,6 +2386,14 @@ openRecordForm = function (pid, rid = '') {
     ? getProjectRecordNavigation(pid, rid)
     : { list: [], currentIndex: -1, prevRecord: null, nextRecord: null };
   const isLastObra = !nextRecord;
+  const obraName = r ? recordTitle(r, p) : '';
+  const obraMetadata = r ? [
+    ['ID', r.codigo],
+    ['Órgão', val(r, p, 'agency') || r.orgao],
+    ['Macroetapa', val(r, p, 'stage') || r.etapa || r.macroetapa],
+  ].filter(([, value]) => value != null && value !== '').map(([label, value]) =>
+    `<span>${label} ${esc(value)}</span>`
+  ).join('') : '';
 
   const fieldMarkup = groups.length
     ? groups
@@ -2392,13 +2403,13 @@ openRecordForm = function (pid, rid = '') {
           );
           const theme = getGroupTheme(group, layout);
           return `
-          <section class="edit-section-group" id="recordSectionPanel-${index}" role="tabpanel" aria-labelledby="recordSectionTab-${index}" ${index === activeSectionIndex ? '' : 'hidden'} style="margin-bottom: 32px;">
-            <div class="section-group-header" style="--sec-color: ${theme.color}; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <h2 style="color: ${theme.color}; display: flex; align-items: center; gap: 10px; margin: 0;">
+          <section class="edit-section-group" id="recordSectionPanel-${index}" role="tabpanel" aria-labelledby="recordSectionTitle-${index}" ${index === activeSectionIndex ? '' : 'hidden'}>
+            <div class="section-group-header" style="--sec-color:${theme.color};--sec-bg:${theme.bg};--sec-border:${theme.color}">
+              <div class="record-section-heading">
+                <h2 id="recordSectionTitle-${index}">
                   ${icon(getGroupIcon(group))} ${esc(group)}
                 </h2>
-                <span class="count-badge" style="background-color: ${theme.bg}; color: ${theme.color}; border: 1px solid ${theme.color};">${fields.length} campos</span>
+                <span class="count-badge">${fields.length} campos</span>
               </div>
               <button type="button" class="btn secondary small" onclick="editFields('${pid}', '${esc(group).replace(/'/g, "\\'")}')">
                 ${icon('edit')} ${isSysAdmin() ? 'Editar campos da seção' : 'Organizar seção'}
@@ -2409,11 +2420,7 @@ openRecordForm = function (pid, rid = '') {
                 .map((field) => {
                   const fieldAllowed =
                     edit && (allowed === null || allowed.includes(String(field.id)));
-                  const htmlField = inputField(field, r?.[field.id], !fieldAllowed);
-                  return htmlField.replace(
-                    'class="field"',
-                    `class="field" style="border: 1px solid #e2e8f0 !important; border-top: 3.5px solid ${theme.color} !important;"`
-                  );
+                  return inputField(field, r?.[field.id], !fieldAllowed);
                 })
                 .join('')}
             </div>
@@ -2422,7 +2429,7 @@ openRecordForm = function (pid, rid = '') {
         .join('')
     : '<p class="subtitle">Este projeto ainda não possui campos cadastrados.</p>';
 
-  const obraFooterNavButtons = r
+  const obraNavButtons = r
     ? renderObraNavButtons(pid, rid, prevRecord, nextRecord, 'edit')
     : '';
 
@@ -2430,7 +2437,8 @@ openRecordForm = function (pid, rid = '') {
 
   modal(
     r ? 'Editar obra / subprojeto' : 'Cadastrar obra / subprojeto',
-    `<div class="record-form-intro" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    `<div class="record-edit-content">
+     <div class="record-form-intro">
        <div>
          <p class="subtitle" style="margin-bottom:4px;">
            ${esc(p.name)}${r && currentIndex >= 0 ? ` · Obra ${currentIndex + 1} de ${list.length}` : ''}
@@ -2438,7 +2446,7 @@ openRecordForm = function (pid, rid = '') {
          </p>
          <p class="metric-note" style="margin:0;">${r && isLastObra ? 'Esta é a última obra da lista.' : 'Preencha os campos organizados por seção.'}</p>
        </div>
-       <div style="display:flex; gap:8px;">
+       <div class="record-form-tools">
          ${r && window.SECAP_CLOUD ? `<button class="btn secondary small" type="button" onclick="openWorkPhotos('${esc(pid)}','${esc(rid)}')">${icon('file')} Fotos da obra</button>` : ''}
          <button class="btn secondary small" type="button" onclick="editFields('${pid}')">
            ${icon('plus')} Configurar seções e campos
@@ -2450,30 +2458,47 @@ openRecordForm = function (pid, rid = '') {
      </div>
      ${allowed !== null && canEditAnyField ? '<div class="perm-legend" aria-label="Legenda dos campos"><span class="perm-legend-item is-editable"><i></i>Campos que você pode editar</span><span class="perm-legend-item is-readonly"><i></i>Campos somente leitura</span></div>' : ''}
      ${!canEditAnyField ? '<div class="summary-strip"><p><strong>Nenhum campo liberado para edição.</strong> Solicite ao administrador que configure suas permissões para este projeto.</p></div>' : ''}
-     ${groups.length ? `<nav id="recordSectionTabs" class="record-section-tabs" role="tablist" aria-label="Seções da obra">${groups.map((group, index) => `<button id="recordSectionTab-${index}" class="record-section-tab" type="button" role="tab" aria-controls="recordSectionPanel-${index}" aria-selected="${index === activeSectionIndex}" tabindex="${index === activeSectionIndex ? '0' : '-1'}" onclick="selectRecordSectionTab(${index})" onkeydown="onRecordSectionTabKeydown(event, ${index})">${esc(group)}</button>`).join('')}</nav>` : ''}
-     <form id="recordForm" data-project-id="${esc(pid)}" onsubmit="event.preventDefault();saveRecord('${pid}','${rid}')" style="padding-top:10px;">
-       ${fieldMarkup}
-     </form>`,
-    `<div style="margin-right: auto; display: flex; gap: 10px; align-items: center;">
-       ${edit && r ? btn('Excluir', `deleteRecord('${pid}','${rid}')`, 'trash') : ''}
+     <div class="record-edit-layout${groups.length ? ' has-sections' : ''}">
+       ${groups.length ? `<div class="record-edit-sections">
+         <div id="recordSectionsHeading">Seções da obra</div>
+         <div id="recordSectionTabs" role="tablist" aria-orientation="vertical" aria-labelledby="recordSectionsHeading">
+           ${groups.map((group, index) => `<button id="recordSectionTab-${index}" class="record-section-tab" type="button" role="tab" aria-controls="recordSectionPanel-${index}" aria-selected="${index === activeSectionIndex}" tabindex="${index === activeSectionIndex ? '0' : '-1'}" onclick="selectRecordSectionTab(${index})" onkeydown="onRecordSectionTabKeydown(event, ${index})">${esc(group)}</button>`).join('')}
+         </div>
+         <div class="record-section-picker">
+           <label for="recordSectionSelect">Seção da obra</label>
+           <select id="recordSectionSelect" onchange="selectRecordSectionTab(Number(this.value))">
+             ${groups.map((group, index) => `<option value="${index}" ${index === activeSectionIndex ? 'selected' : ''}>${esc(group)}</option>`).join('')}
+           </select>
+         </div>
+       </div>` : ''}
+       <div class="record-edit-fields">
+         <form id="recordForm" data-project-id="${esc(pid)}" onsubmit="event.preventDefault();saveRecord('${pid}','${rid}')">
+           ${fieldMarkup}
+         </form>
+       </div>
+     </div>
+     </div>`,
+    `${edit && r ? `<div class="record-edit-delete">${btn('Excluir', `deleteRecord('${pid}','${rid}')`, 'trash')}</div>` : ''}
+     <div class="record-edit-actions">
        ${btn('Cancelar', `handleCancelFromRecordForm('${pid}','${rid}')`, 'arrow')}
-     </div>` +
-      (canEditAnyField
+       ${canEditAnyField
         ? `<button class="btn primary" form="recordForm" type="submit">${icon('check')} ${r ? 'Salvar alterações' : 'Cadastrar obra'}</button>`
-        : '') +
-      obraFooterNavButtons
+        : ''}
+     </div>`
   );
   document.querySelector('#modal .overlay')?.classList.add('record-edit-overlay');
   document.querySelector('#modal .dialog')?.classList.add('record-edit-dialog');
   const dialog = document.querySelector('#modal .record-edit-dialog');
   dialog?.querySelector('.dialoghead button[aria-label="Voltar e fechar esta janela"]')?.remove();
-  const title = r ? `Editar obra / subprojeto · ${recordTitle(r, p)}` : 'Cadastrar obra / subprojeto';
+  const title = r ? `Editar obra / subprojeto · ${obraName}` : 'Cadastrar obra / subprojeto';
   dialog?.setAttribute('aria-label', title);
   const heading = dialog?.querySelector('.dialoghead h2');
   if (heading) {
     heading.classList.add('record-edit-title');
-    heading.innerHTML = `<span>${r ? 'Editar obra / subprojeto' : 'Cadastrar obra / subprojeto'}</span>${r ? `<small title="${esc(recordTitle(r, p))}">${esc(recordTitle(r, p))}</small>` : ''}`;
+    heading.innerHTML = `<span>${r ? 'Editar obra / subprojeto' : 'Cadastrar obra / subprojeto'}</span>${r ? `<strong>${esc(obraName)}</strong>` : ''}`;
     heading.insertAdjacentHTML('beforebegin', `<button class="record-edit-back" type="button" onclick="handleCancelFromRecordForm('${pid}','${rid}')" aria-label="Voltar às obras">${icon('arrow').replace('<svg ', '<svg style="transform:rotate(180deg)" ')}<span>Voltar às obras</span></button>`);
+    if (obraMetadata) heading.insertAdjacentHTML('afterend', `<div class="record-edit-metadata">${obraMetadata}</div>`);
+    if (obraNavButtons) heading.insertAdjacentHTML('beforebegin', `<div class="record-edit-nav">${obraNavButtons}</div>`);
   }
   const recordForm = dialog?.querySelector('#recordForm');
   recordForm?.addEventListener('invalid', (event) => {
