@@ -2387,13 +2387,6 @@ openRecordForm = function (pid, rid = '') {
     : { list: [], currentIndex: -1, prevRecord: null, nextRecord: null };
   const isLastObra = !nextRecord;
   const obraName = r ? recordTitle(r, p) : '';
-  const obraMetadata = r ? [
-    ['ID', r.codigo],
-    ['Órgão', val(r, p, 'agency') || r.orgao],
-    ['Macroetapa', val(r, p, 'stage') || r.etapa || r.macroetapa],
-  ].filter(([, value]) => value != null && value !== '').map(([label, value]) =>
-    `<span>${label} ${esc(value)}</span>`
-  ).join('') : '';
 
   const fieldMarkup = groups.length
     ? groups
@@ -2495,9 +2488,9 @@ openRecordForm = function (pid, rid = '') {
   const heading = dialog?.querySelector('.dialoghead h2');
   if (heading) {
     heading.classList.add('record-edit-title');
-    heading.innerHTML = `<span>${r ? 'Editar obra / subprojeto' : 'Cadastrar obra / subprojeto'}</span>${r ? `<strong>${esc(obraName)}</strong>` : ''}`;
+    heading.textContent = r ? obraName : 'Cadastrar obra';
+    heading.title = heading.textContent;
     heading.insertAdjacentHTML('beforebegin', `<button class="record-edit-back" type="button" onclick="handleCancelFromRecordForm('${pid}','${rid}')" aria-label="Voltar às obras">${icon('arrow').replace('<svg ', '<svg style="transform:rotate(180deg)" ')}<span>Voltar às obras</span></button>`);
-    if (obraMetadata) heading.insertAdjacentHTML('afterend', `<div class="record-edit-metadata">${obraMetadata}</div>`);
     if (obraNavButtons) heading.insertAdjacentHTML('beforebegin', `<div class="record-edit-nav">${obraNavButtons}</div>`);
   }
   const recordForm = dialog?.querySelector('#recordForm');

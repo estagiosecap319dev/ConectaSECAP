@@ -255,12 +255,9 @@
 }
 #modal .record-edit-dialog .dialoghead {
   display: grid;
-  grid-template:
-    "back nav close" auto
-    "title title title" auto
-    "meta meta meta" auto / minmax(0, 1fr) auto auto;
+  grid-template: "back title nav close" auto / auto minmax(0, 1fr) auto auto;
   gap: 6px 12px;
-  padding: 10px var(--record-edit-gutter) 16px;
+  padding: 4px var(--record-edit-gutter);
 }
 #modal .record-edit-dialog .dialoghead > .iconbtn {
   grid-area: close;
@@ -279,35 +276,15 @@
 }
 #modal .record-edit-dialog .record-edit-title {
   grid-area: title;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
   min-width: 0;
   margin: 0;
-}
-#modal .record-edit-dialog .record-edit-title span {
-  font-size: 14px;
-  font-weight: 500;
-  color: #d8e8f0;
-}
-#modal .record-edit-dialog .record-edit-title strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: clamp(19px, 3vw, 32px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
   line-height: 1.2;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
-}
-#modal .record-edit-dialog .record-edit-metadata {
-  grid-area: meta;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  font-size: 13px;
-  color: #d8e8f0;
 }
 #modal .record-edit-dialog .record-edit-nav {
   grid-area: nav;
@@ -493,11 +470,12 @@ html.modo-escuro #modal .record-edit-dialog {
 @media (max-width: 600px) {
   #modal .record-edit-dialog .dialoghead {
     grid-template:
-      "back close" auto
-      "title title" auto
-      "meta meta" auto
-      "nav nav" auto / minmax(0, 1fr) auto;
+      "back title close" auto
+      "nav nav nav" auto / auto minmax(0, 1fr) auto;
     gap: 4px 8px;
+  }
+  #modal .record-edit-dialog .record-edit-back span {
+    display: none;
   }
   #modal .record-edit-dialog .edit-cards-grid {
     grid-template-columns: minmax(0, 1fr);
