@@ -235,6 +235,9 @@
 }
 
 /* A edição da obra ocupa a tela inteira, mantendo cabeçalho e ações visíveis. */
+body:has(#modal .record-edit-overlay) {
+  overflow: hidden;
+}
 #modal .record-edit-overlay {
   padding: 0;
   z-index: 999999;
@@ -423,9 +426,14 @@
 #modal .record-edit-dialog #recordForm:has(:is(input, select, textarea):disabled)
   .edit-cards-grid .field:has(:is(input, select, textarea):not(:disabled)) {
   background: #f1faf6;
-  border: 1px solid #b9e3d2;
+  border: 0;
   border-left: 5px solid #0f9d6b;
   padding: 4px;
+}
+#modal .record-edit-dialog #recordForm:has(:is(input, select, textarea):disabled)
+  .edit-cards-grid .field:has(:is(input, select, textarea):not(:disabled))
+  :is(input, select, textarea) {
+  border-color: var(--record-edit-border);
 }
 #modal .record-edit-dialog .edit-cards-grid .field:has(:is(input, select, textarea):disabled) {
   background: #f6f7f8;
