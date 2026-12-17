@@ -155,7 +155,7 @@ if (window.SECAP_MEMBER && !db.users.some((u) => u.id === 'member'))
   db.users.push(window.SECAP_MEMBER);
 
 let session = window.SECAP_AUTH ? (window.SECAP_MEMBER ? 'member' : 'admin') : '',
-  tab = 'dashboard',
+  tab = 'projects',
   projectId = '',
   query = '',
   filterProject = '',
@@ -204,6 +204,11 @@ const visible = () =>
         me()?.role === 'Secretaria' ||
         me()?.projects.includes(p.id)
   );
+
+// Abre a pasta de Obras prioritárias quando ela está liberada para o usuário.
+projectId = visible().find((p) =>
+  String(p.name || '').trim().toLocaleLowerCase('pt-BR') === 'obras prioritárias'
+)?.id || '';
 
 // Busca por texto: ignora o projeto embutido (`project`), que contém todas as obras da pasta
 // e tornava cada digitação quadrática. Só olha os campos do próprio registro.
@@ -5305,7 +5310,7 @@ async function logout() {
     window.SECAP_EMAIL = '';
     session = '';
     authView = 'login';
-    tab = 'dashboard';
+    tab = 'projects';
     projectId = '';
     query = '';
     closeModal();

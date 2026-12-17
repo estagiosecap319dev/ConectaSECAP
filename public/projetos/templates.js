@@ -2305,8 +2305,7 @@ function renderObraNavButtons(pid, rid, prevRecord, nextRecord, mode = 'view') {
 function handleCancelFromRecordForm(pid, rid = '') {
   const proceedExit = () => {
     resetSecapEditSession();
-    if (rid) editRecord(pid, rid);
-    else closeModal();
+    closeModal();
   };
 
   if (
@@ -2324,136 +2323,10 @@ function handleCancelFromRecordForm(pid, rid = '') {
 editRecord = function (pid, rid = '') {
   const p = visible().find((project) => project.id === pid);
   if (!p) return;
-  const r = p.records.find((record) => record.id === rid);
-  const edit = canEdit(p);
-
-  if (!r) {
-    openRecordForm(pid, rid);
-    return;
-  }
-
-  // Usuário com permissão por campo: destaca na visualização os campos que ele pode editar.
-  const viewAllowed =
-    edit && !isSysAdmin() && typeof getAllowedFieldsForCurrentUser === 'function'
-      ? getAllowedFieldsForCurrentUser(p.id)
-      : null;
-  const viewEditHint =
-    viewAllowed && viewAllowed.length
-      ? `<div class="perm-legend detail-edit-hint" role="note"><span class="perm-legend-item is-editable"><i></i>Os campos destacados em verde são os que você pode editar — clique em “Editar dados” para alterá-los.</span></div>`
-      : '';
-
   closeFullscreenDetail();
-
-  const { list, currentIndex, prevRecord, nextRecord } = getProjectRecordNavigation(pid, rid);
-  const isFirstObra = !prevRecord;
-  const isLastObra = !nextRecord;
-  const positionLabel = currentIndex >= 0 ? `Obra ${currentIndex + 1} de ${list.length}` : '';
-  const navButtonsHtml = renderObraNavButtons(pid, rid, prevRecord, nextRecord, 'view');
-
-  // Seções e campos na organização pessoal do usuário atual.
-  const layout = projectLayoutView(p);
-  const fields = layout.fields;
-  const groups = getProjectSections(layout);
-
-  const detailContainer = document.createElement('div');
-  detailContainer.id = 'fullscreenDetailView';
-  detailContainer.className = 'fullscreen-detail-page';
-
-  detailContainer.innerHTML = `
-    <header class="fullscreen-header">
-      <div style="display:flex; align-items:center; gap:16px;">
-        <button class="btn" type="button" onclick="closeFullscreenDetail()">${icon('arrow')} Voltar às obras</button>
-        <div>
-          <span class="eyebrow">${esc(p.name)}${positionLabel ? ` · ${esc(positionLabel)}` : ''}</span>
-          <h1 class="obra-detail-title" title="${esc(r.nome || Object.values(r)[1] || 'Registro')}">${esc(r.nome || Object.values(r)[1] || 'Registro')}</h1>
-        </div>
-      </div>
-      <div class="actions" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        ${window.SECAP_CLOUD ? `<button class="btn secondary" type="button" onclick="openWorkPhotos('${esc(pid)}','${esc(rid)}')">${icon('file')} Fotos da obra</button>` : ''}
-        <button class="btn secondary" type="button" onclick="closeFullscreenDetail(); editFields('${pid}')">${icon('edit')} Configurar seções e campos</button>
-        ${edit ? `<button class="btn primary" type="button" onclick="closeFullscreenDetail(); openRecordForm('${pid}','${rid}')">${icon('edit')} Editar dados</button>` : ''}
-        ${navButtonsHtml}
-        <button class="iconbtn" type="button" onclick="closeFullscreenDetail()" title="Fechar">${icon('close')}</button>
-      </div>
-    </header>
-
-    <div class="fullscreen-content">
-      <div class="stats" style="margin-bottom: 24px;">
-        <div class="stat">
-          <div class="top">SITUAÇÃO</div>
-          <div class="number" style="font-size:16px;">${badge(r.status)}</div>
-        </div>
-        <div class="stat">
-          <div class="top">AVANÇO FÍSICO</div>
-          <div class="number">${r.progresso !== '' && r.progresso != null ? r.progresso + '%' : '—'}</div>
-        </div>
-        <div class="stat">
-          <div class="top">INVESTIMENTO</div>
-          <div class="number">${r.valor !== '' && r.valor != null ? money(r.valor) : '—'}</div>
-        </div>
-        <div class="stat">
-          <div class="top">PRAZO DE ENTREGA</div>
-          <div class="number" style="font-size:16px;">${date(r.prazo)}</div>
-        </div>
-      </div>
-
-      ${viewEditHint}
-      ${groups
-        .map((g) => {
-          const groupFields = fields.filter((f) => (f.group || 'Outras informações') === g);
-          const theme = getGroupTheme(g, layout);
-          return `
-          <div class="section-group-header" style="--sec-color: ${theme.color}; --sec-bg: ${theme.bg}; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <h2 style="margin: 0;">${icon(getGroupIcon(g))} ${esc(g)}</h2>
-              <span class="count-badge">${groupFields.length} campos</span>
-            </div>
-          </div>
-          <div class="detail-grid" style="--sec-color: ${theme.color};">
-            ${groupFields
-              .map((f) => {
-                const val = r[f.id];
-                let displayVal = esc(val ?? '—');
-                if (f.type === 'date') displayVal = date(val);
-                if (isExecutionPercentField(f)) displayVal = executionPercentText(val);
-                else if (f.type === 'currency')
-                  displayVal = val !== '' && val != null ? money(val) : '—';
-
-                const canEditThis = viewAllowed !== null && viewAllowed.includes(String(f.id));
-                return `
-                <div class="detail-card${canEditThis ? ' detail-card--editable' : ''}"${canEditThis ? ' title="Você pode editar este campo em Editar dados"' : ''}>
-                  <div class="detail-card-heading"><label>${esc(f.name)}</label>${canEditThis ? `<span class="detail-edit-tag">${icon('edit')} Você pode editar</span>` : ''}</div>
-                  <div class="val">${displayVal || '—'}</div>
-                </div>
-              `;
-              })
-              .join('')}
-          </div>
-        `;
-        })
-        .join('')}
-
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:28px; padding-top:18px; border-top:1px solid #e2e8f0; flex-wrap:wrap;">
-        <span class="subtitle" style="margin:0;">
-          ${
-            isFirstObra && isLastObra
-              ? 'Única obra nesta lista.'
-              : isLastObra
-                ? 'Você está na última obra desta lista.'
-                : `Próxima na lista: <strong>${esc(nextRecord.nome || 'Registro')}</strong>`
-          }
-        </span>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <button class="btn" type="button" onclick="closeFullscreenDetail()">Voltar às obras</button>
-          ${edit ? `<button class="btn primary" type="button" onclick="closeFullscreenDetail(); openRecordForm('${pid}','${rid}')">${icon('edit')} Editar dados</button>` : ''}
-          ${navButtonsHtml}
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(detailContainer);
+  openRecordForm(pid, rid);
 };
+
 openRecordForm = function (pid, rid = '') {
   const p = visible().find((project) => project.id === pid);
   if (!p) return;
@@ -2537,6 +2410,7 @@ openRecordForm = function (pid, rid = '') {
          <p class="metric-note" style="margin:0;">${r && isLastObra ? 'Esta é a última obra da lista.' : 'Preencha os campos organizados por seção.'}</p>
        </div>
        <div style="display:flex; gap:8px;">
+         ${r && window.SECAP_CLOUD ? `<button class="btn secondary small" type="button" onclick="openWorkPhotos('${esc(pid)}','${esc(rid)}')">${icon('file')} Fotos da obra</button>` : ''}
          <button class="btn secondary small" type="button" onclick="editFields('${pid}')">
            ${icon('plus')} Configurar seções e campos
          </button>
