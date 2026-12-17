@@ -246,3 +246,66 @@ html.modo-escuro .md-priority.is-low { color: var(--sucesso-texto); }
 html.modo-escuro .md-priority.is-neutral { color: var(--texto-suave); }
 html.modo-escuro :is(.cf-menu, .md-detail-head, .md-detail-foot, .gl-row, .cf-all) { border-color: var(--borda); }
 html.modo-escuro :is(.cf-option input, .gl-seg button.is-on) { accent-color: #86c6e9; }
+
+/* Ficha em tela cheia: o CSS legado força canvas claro e texto escuro. */
+html.modo-escuro #fullscreenDetailView.fullscreen-detail-page,
+html.modo-escuro .fullscreen-detail-page {
+  background: var(--fundo) !important;
+  color: var(--texto);
+}
+html.modo-escuro #fullscreenDetailView .fullscreen-header,
+html.modo-escuro .fullscreen-detail-page .fullscreen-header {
+  background: var(--superficie) !important;
+  color: var(--texto);
+  border-bottom-color: var(--borda);
+  box-shadow: var(--sombra-tema);
+}
+html.modo-escuro #fullscreenDetailView .fullscreen-header > div:first-child > div { border-left-color: var(--borda); }
+html.modo-escuro #fullscreenDetailView .fullscreen-header :is(h1, .obra-detail-title) {
+  color: var(--texto) !important;
+}
+html.modo-escuro #fullscreenDetailView .fullscreen-header .eyebrow { color: var(--texto-suave); }
+html.modo-escuro #fullscreenDetailView :is(.section-group-header, .detail-section-header) {
+  color: var(--texto);
+  border-bottom-color: var(--destaque);
+}
+html.modo-escuro #fullscreenDetailView .detail-card label { color: var(--texto-suave) !important; }
+html.modo-escuro #fullscreenDetailView .detail-card .val { color: var(--texto) !important; }
+html.modo-escuro #fullscreenDetailView .detail-card .detail-edit-tag { color: var(--sucesso-texto); }
+
+/* Busca do editor e calendário da auditoria. */
+html.modo-escuro .record-field-search {
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borda);
+  box-shadow: var(--sombra-tema);
+}
+html.modo-escuro .record-field-search-icon { background: var(--texto-suave); }
+html.modo-escuro .record-field-search-status { color: var(--texto-suave); }
+html.modo-escuro .record-field-search-clear,
+html.modo-escuro .audit-date-trigger,
+html.modo-escuro .audit-calendar,
+html.modo-escuro .audit-calendar-head button,
+html.modo-escuro .audit-calendar-days button {
+  background: var(--campo-fundo);
+  color: var(--texto) !important;
+  border-color: var(--borda);
+}
+html.modo-escuro :is(.record-field-search-clear:hover, .audit-calendar-days button:not(:disabled):hover,
+  .audit-calendar-days button.is-selected) { background: var(--superficie-suave); }
+html.modo-escuro .audit-calendar-days button.is-selected { outline-color: var(--foco); }
+html.modo-escuro .audit-calendar-days button:disabled { color: var(--texto-suave) !important; }
+html.modo-escuro .audit-calendar-week { color: var(--texto-suave); }
+html.modo-escuro .audit-panel .tablewrap tbody td { background: var(--superficie); color: var(--texto); }
+html.modo-escuro .audit-panel .tablewrap tbody tr:hover td { background: var(--superficie-suave); }
+
+/* Navegação interna da administração e outras telas de formulário. */
+html.modo-escuro .content :is(.backlink, .project-return) {
+  background: var(--superficie) !important;
+  color: var(--link) !important;
+  border-color: var(--borda) !important;
+}
+html.modo-escuro .content :is(.backlink, .project-return):hover { background: var(--superficie-suave) !important; }
+html.modo-escuro .subtabs { background: var(--superficie); border-color: var(--borda); }
+html.modo-escuro .subtabs button { color: var(--texto-suave); }
+html.modo-escuro .subtabs button:is(.active, :hover) { background: var(--superficie-suave); color: var(--texto); }

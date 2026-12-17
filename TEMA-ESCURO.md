@@ -33,6 +33,7 @@ Tipografia Poppins, escala de espaçamento, ícones e raios permanecem definidos
 - Ações primárias usam `--acao-fundo` e `--acao-texto`. Links usam `--link` com sublinhado nos estados de interação. O anel de foco usa `--foco`, 3 px e deslocamento de 3 px.
 - Campos usam `--campo-fundo`, `--texto` e `--borda`; placeholder e disabled usam `--texto-suave`. Não use apenas a cor para representar status: mantenha texto e marcador.
 - Modais usam `--superficie` e `--sombra-tema`; o backdrop usa `--modal-overlay`. Preserve `color-scheme: dark` para controles nativos quando `html.modo-escuro` estiver ativo.
+- A ficha de obra em tela cheia usa `--fundo` no canvas e `--superficie` no cabeçalho e nos cards. Os valores e rótulos dos campos têm cores próprias porque o CSS legado os define diretamente. A busca do editor e o calendário da auditoria também têm regras específicas em `dark-mode.css`.
 - Gráficos SVG, canvas e ECharts precisam receber paleta de eixos, legenda, grade e tooltip no código que gera o gráfico; CSS não recolore conteúdo desenhado no canvas. Fotos e a assinatura institucional devem preservar suas cores originais. Revise imagens com fundo opaco caso sejam usadas como ícones.
 
 ## Contraste verificado
