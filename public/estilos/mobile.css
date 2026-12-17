@@ -419,6 +419,19 @@
 #modal .record-edit-dialog .edit-cards-grid .field :is(input, select, textarea) {
   max-width: 100%;
 }
+/* Mantém a distinção de permissões após o reset visual dos cartões acima. */
+#modal .record-edit-dialog #recordForm:has(:is(input, select, textarea):disabled)
+  .edit-cards-grid .field:has(:is(input, select, textarea):not(:disabled)) {
+  background: #f1faf6;
+  border: 1px solid #b9e3d2;
+  border-left: 5px solid #0f9d6b;
+  padding: 4px;
+}
+#modal .record-edit-dialog .edit-cards-grid .field:has(:is(input, select, textarea):disabled) {
+  background: #f6f7f8;
+  border-left: 5px solid #b3bcc4;
+  padding: 4px;
+}
 #modal .record-edit-dialog .dialogfoot {
   display: flex;
   flex-wrap: wrap;

@@ -101,7 +101,6 @@ function sessionHasSavedPending() {
 function exitRecordEditing(pid, rid) {
   if (typeof resetSecapEditSession === 'function') resetSecapEditSession();
   closeModal();
-  if (rid && typeof editRecord === 'function') editRecord(pid, rid);
 }
 
 let recordCancelBusy = false;

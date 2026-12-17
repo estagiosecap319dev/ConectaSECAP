@@ -2195,7 +2195,8 @@ async function submitExitAuditChecklist() {
         const backBtn = ev.target?.closest?.(
           '#modal .dialoghead button, #modal .modal-back-btn, #modal [data-modal-back]'
         );
-        if (!backBtn || backBtn.closest('.record-edit-nav')) return;
+        // O retorno do formulário tem seu próprio fluxo de descarte.
+        if (!backBtn || backBtn.closest('.record-edit-nav') || backBtn.matches('.record-edit-back')) return;
 
         if (hasAnyPendingSessionChanges()) {
           ev.preventDefault();
