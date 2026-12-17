@@ -24,6 +24,15 @@
 
 html.modo-escuro {
   --gyn-navy: #1d435b;
+  --gyn-action-bg: var(--acao-fundo);
+  --gyn-action-fg: var(--acao-texto);
+  --gyn-link: var(--link);
+  --gyn-success: var(--sucesso-texto);
+  --gyn-error: var(--erro-texto);
+  --gyn-info: #a9d9f2;
+  --gyn-warning-bg: var(--aviso-fundo);
+  --gyn-warning-fg: var(--aviso-texto);
+  --gyn-accent-bg: var(--destaque);
   --gyn-control-border: #78909b;
   --gyn-accent-fg: #091821;
   --gyn-on-dark-muted: #d5e3e9;
@@ -41,6 +50,15 @@ html.modo-escuro {
   --line: #3b5360;
   --bg: #0f1c23;
   --white: #172a34;
+  --sombra: var(--sombra-tema);
+  --shadow-card: var(--sombra-tema);
+  --shadow-hover: 0 4px 10px rgba(2, 11, 17, .38), 0 16px 30px rgba(2, 11, 17, .3);
+  --color-bg: var(--superficie);
+  --color-surface: var(--fundo);
+  --color-border: var(--borda);
+  --color-text: var(--texto);
+  --color-muted: var(--texto-suave);
+  --color-focus: var(--foco);
 }
 
 html.modo-escuro body,
@@ -89,6 +107,8 @@ html.modo-escuro .field .export-column-group label:hover { background: var(--sup
 html.modo-escuro .field .export-column-group h4 { filter: brightness(1.35); }
 html.modo-escuro .loginart { background-color: #091821; }
 html.modo-escuro .loginform :is(h1, .eyebrow) { color: var(--texto); }
+html.modo-escuro .login .loginform :is(small, .password-hint) { color: var(--texto-suave) !important; }
+html.modo-escuro .loginform .login-create { color: var(--link); }
 
 /* Acessos, permissões e administração */
 html.modo-escuro :is(.access-summary-card, .access-request, .access-empty, .access-error, .access-loading,
@@ -161,3 +181,68 @@ html.modo-escuro .chat-messages { background: var(--fundo); }
 html.modo-escuro .chat-message.is-mine { background: #1b4650 !important; border-color: #3f7d86; }
 html.modo-escuro .chat-message :is(p, .chat-message-meta, .chat-message-meta strong) { color: var(--texto); }
 html.modo-escuro .chat-work-reference { background: var(--campo-fundo) !important; }
+
+/* Estados e controles do design system. */
+html.modo-escuro :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--foco) !important;
+}
+html.modo-escuro :is(.btn.primary, button.primary, .gl-seg button.is-on, .gl-count) {
+  background: var(--acao-fundo);
+  border-color: var(--acao-fundo);
+  color: var(--acao-texto);
+}
+html.modo-escuro :is(.btn.green, .btn.success) {
+  background: #245b3b;
+  border-color: #245b3b;
+  color: #fff;
+}
+html.modo-escuro :is(.btn.orange, .btn.accent) { background: var(--destaque); color: #091821; border-color: var(--destaque); }
+html.modo-escuro :is(.textbtn, .kpi-link, .iconbtn, .btn.danger, .btn.red) { color: var(--link); }
+html.modo-escuro :is(.btn:disabled, button.btn:disabled, input:disabled, select:disabled, textarea:disabled) {
+  background: var(--superficie-suave);
+  color: var(--texto-suave);
+  border-color: var(--borda);
+  opacity: 1;
+}
+html.modo-escuro :is(input, select, textarea) { caret-color: var(--texto); }
+html.modo-escuro :is(input[type="checkbox"], input[type="radio"]) { accent-color: #86c6e9; }
+html.modo-escuro :is(.badge, .badge.green, .badge.red, .badge.gray) { background: var(--superficie); }
+html.modo-escuro .badge.orange { color: var(--aviso-texto); background: var(--aviso-fundo); }
+html.modo-escuro :is(.dialog, .modal, .card, .panel, .tablewrap) { box-shadow: var(--sombra-tema); }
+html.modo-escuro .overlay { background: var(--modal-overlay); }
+html.modo-escuro .chat-summary-overlay { background: var(--modal-overlay); }
+
+/* Visões de obras e filtros com cores claras fixas no CSS legado. */
+html.modo-escuro :is(.md-item, .md-detail, .gl-group, .gl-seg, .cf-select-btn, .cf-menu, .md-all,
+  .page-container > .container-content > .dkpi) {
+  background: var(--superficie) !important;
+  color: var(--texto);
+  border-color: var(--borda) !important;
+}
+html.modo-escuro .page-container > .container-content > .dkpi.navy { border-top-color: #86c6e9 !important; }
+html.modo-escuro .page-container > .container-content > .dkpi.cyan { border-top-color: #74c9e7 !important; }
+html.modo-escuro .page-container > .container-content > .dkpi.green { border-top-color: #8fdfad !important; }
+html.modo-escuro .page-container > .container-content > .dkpi.orange { border-top-color: #ff8a45 !important; }
+html.modo-escuro .page-container > .container-content > .dkpi.red { border-top-color: #ff9f9f !important; }
+html.modo-escuro :is(.md-cell, .md-id, .md-stage, .md-bar, .gl-bar, .gl-head) {
+  background: var(--superficie-suave);
+  color: var(--texto);
+  border-color: var(--borda);
+}
+html.modo-escuro :is(.md-item-title, .md-stage-num, .md-detail-head h3, .md-cell > b,
+  .md-sei code, .md-obs-head > span:first-child, .md-detail-foot b, .gl-text b,
+  .cf-select-label, .cf-option) { color: var(--texto); }
+html.modo-escuro :is(.md-item-foot, .md-detail-tag, .md-cell > small, .md-detail-foot,
+  .gl-note, .gl-text small, .gl-bar > span) { color: var(--texto-suave); }
+html.modo-escuro :is(.gl-row:hover, .cf-option:hover, .gl-seg button:hover, .md-all:hover) { background: var(--superficie-suave); }
+html.modo-escuro :is(.md-open, .gl-open) { color: var(--destaque); }
+html.modo-escuro .md-open { background: var(--aviso-fundo); }
+html.modo-escuro .md-item.is-selected { border-color: var(--destaque) !important; }
+html.modo-escuro :is(.md-priority.is-critical, .md-priority.is-high, .md-priority.is-medium,
+  .md-priority.is-low, .md-priority.is-neutral) { background: var(--superficie-suave); border-color: var(--borda); }
+html.modo-escuro .md-priority.is-critical { color: var(--erro-texto); }
+html.modo-escuro .md-priority.is-high, html.modo-escuro .md-priority.is-medium { color: var(--aviso-texto); }
+html.modo-escuro .md-priority.is-low { color: var(--sucesso-texto); }
+html.modo-escuro .md-priority.is-neutral { color: var(--texto-suave); }
+html.modo-escuro :is(.cf-menu, .md-detail-head, .md-detail-foot, .gl-row, .cf-all) { border-color: var(--borda); }
+html.modo-escuro :is(.cf-option input, .gl-seg button.is-on) { accent-color: #86c6e9; }
