@@ -45,7 +45,7 @@ function workStatusSource(r, p) {
 // 2) senão, se usa as etapas (Em estruturação ... Execução), só elas valem.
 // Qualquer outro valor fica como "Não informado".
 const WORK_STATUS_LABELS = ['Não iniciado', 'Em planejamento', 'Em andamento', 'Atrasado', 'Ponto de Atenção', 'Concluído', 'Cancelado'];
-const WORK_STAGE_LABELS = ['Em estruturação', 'Planejamento', 'Preparatório para Contratação', 'Contratação', 'Mobilização', 'Execução'];
+const WORK_STAGE_LABELS = ['Em estruturação', 'Planejamento', 'Preparatório para Contratação', 'Contratação', 'Mobilização', 'Execução', 'Conclusão'];
 const workStageKeys = {
   emestruturacao: 'Em estruturação', estruturacao: 'Em estruturação',
   planejamento: 'Planejamento', emplanejamento: 'Planejamento',
@@ -53,6 +53,7 @@ const workStageKeys = {
   contratacao: 'Contratação', emcontratacao: 'Contratação',
   mobilizacao: 'Mobilização', emmobilizacao: 'Mobilização',
   execucao: 'Execução', emexecucao: 'Execução',
+  conclusao: 'Conclusão', encerramento: 'Conclusão',
 };
 function workStatusLabel(v) {
   if (v == null || String(v).trim() === '') return '';

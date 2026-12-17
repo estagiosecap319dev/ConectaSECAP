@@ -1923,7 +1923,8 @@ function matchesCustomFilters(r, fields) {
 // Opções de um campo para o filtro de múltipla escolha (lista do campo ou valores já usados nas obras).
 function customFilterOptions(p, f) {
   if (!p || !f || ['date', 'number', 'currency'].includes(f.type)) return [];
-  if (Array.isArray(f.options) && f.options.length) return f.options.map(String);
+  if (sheetFieldChoices[f.name] || (Array.isArray(f.options) && f.options.length))
+    return [...new Set([...(sheetFieldChoices[f.name] || []), ...(f.options || [])])].map(String);
   const used = [
     ...new Set((p.records || []).map((r) => String(r[f.id] ?? '').trim()).filter((v) => v !== '')),
   ].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
@@ -3879,6 +3880,34 @@ function confirmRemoveField(pid, fid) {
   render();
 }
 
+const sheetFieldChoices = {
+  'Tipo de Projeto': ['OBRA CIVIL', 'REFORMA', 'SERVIÇO', 'OBRA INFRA'],
+  Macroetapa: ['00 – Em estruturação', '01 – Planejamento', '02 – Preparatório para Contratação', '03 – Contratação', '04 – Mobilização', '05 – Execução', '06 - Conclusão'],
+  'Status do Projeto': ['01 – Em Planejamento', '02 – Em Andamento', '03 – Paralisado', '04 – Concluído', '05 – Cancelado', '06 - Em análise'],
+  Prioridade: ['Baixa', 'Média', 'Alta', 'Muito Alta', 'Ainda não definida'],
+  'Origem do Recurso': ['Municipal', 'Estadual', 'Federal', 'Financiamento'],
+  'Fonte de Recursos': ['Municipal', 'Estadual', 'Federal', 'Financiamento'],
+  'Tipo do Recurso': ['Contratado', 'Em Contratação', 'Cancelado', 'Não se Aplica', 'Em prestação de contas', 'Concluída'],
+  Situação: ['Contratado', 'Em Contratação', 'Cancelado', 'Não se Aplica', 'Em prestação de contas', 'Concluída'],
+  'RISCO DE PERDA': ['Baixa', 'Média', 'Alta'],
+};
+
+function addFieldChoice(fid) {
+  const p = db.projects.find((item) => item.id === projectId);
+  const f = p?.fields.find((item) => item.id === fid);
+  if (!f || !isSysAdmin() || !canEdit(p)) return;
+  const value = prompt(`Nova opção para ${f.name}:`)?.trim();
+  if (!value) return;
+  f.options = [...new Set([...(f.options || []), value])];
+  persist('Adicionou opção ao campo', p, f.name, value);
+  const select = document.querySelector(`select[name="${CSS.escape(fid)}"]`);
+  if (select) {
+    if (![...select.options].some((option) => option.value === value)) select.add(new Option(value, value));
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+
 function inputField(f, value, disabled) {
   const currentValue = value === null || value === undefined ? '' : String(value);
   const attrs = `aria-label="${esc(f.name)}" name="${f.id}" data-original-value="${esc(currentValue)}" ${f.required ? 'required' : ''} ${disabled ? 'disabled' : ''}`;
@@ -3886,8 +3915,8 @@ function inputField(f, value, disabled) {
 
   if (f.type === 'long') {
     input = `<textarea ${attrs} rows="3">${esc(currentValue)}</textarea>`;
-  } else if (f.type === 'select') {
-    const options = Array.isArray(f.options) ? [...f.options] : [];
+  } else if (f.type === 'select' || sheetFieldChoices[f.name]) {
+    const options = [...new Set([...(sheetFieldChoices[f.name] || []), ...(Array.isArray(f.options) ? f.options : [])])];
     if (currentValue !== '' && !options.some((option) => String(option) === currentValue))
       options.unshift(currentValue);
     input = `<select ${attrs}><option value="">Selecione...</option>${options
@@ -3895,9 +3924,13 @@ function inputField(f, value, disabled) {
         (option) =>
           `<option value="${esc(option)}" ${currentValue === String(option) ? 'selected' : ''}>${esc(option)}</option>`
       )
-      .join('')}</select>`;
+      .join('')}</select>${!disabled && isSysAdmin() && db.projects.some((p) => p.id === projectId && p.fields.some((field) => field.id === f.id)) ? `<button class="textbtn" type="button" onclick="addFieldChoice('${esc(f.id)}')">+ Adicionar opção</button>` : ''}`;
   } else if (f.type === 'boolean') {
     input = `<select ${attrs}><option value="">Selecione...</option>${currentValue && !['Sim', 'Não'].includes(currentValue) ? `<option value="${esc(currentValue)}" selected>${esc(currentValue)}</option>` : ''}<option value="Sim" ${currentValue === 'Sim' ? 'selected' : ''}>Sim</option><option value="Não" ${currentValue === 'Não' ? 'selected' : ''}>Não</option></select>`;
+  } else if (f.name === 'Bairro') {
+    const p = db.projects.find((item) => item.id === projectId);
+    const bairros = [...new Set([...(window.SECAP_BAIRROS || []), ...(p?.records || []).map((r) => String(r[f.id] || '').trim()).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    input = `<input ${attrs} type="text" list="bairros-${esc(f.id)}" value="${esc(currentValue)}"><datalist id="bairros-${esc(f.id)}">${bairros.map((bairro) => `<option value="${esc(bairro)}"></option>`).join('')}</datalist>`;
   } else if (f.type === 'currency') {
     // Campo visível em R$ (1.519.076,06); o campo escondido com o mesmo nome guarda o número
     // puro (1519076.06), que é o que a gravação e a detecção de alterações leem.

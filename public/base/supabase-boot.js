@@ -3,6 +3,7 @@ const APP_SCRIPTS = [
   'vendor/echarts.min.js',
   'vendor/xlsx.full.min.js',
   'base/import-semantics.js',
+  'projetos/bairros-options.js',
   'bi/bi-presentation.js',
   'base/app.js',
   'componentes/chat.js',
