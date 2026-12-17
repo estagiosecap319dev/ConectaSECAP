@@ -55,6 +55,7 @@ function toggleDarkMode() {
   document.documentElement.classList.toggle('modo-escuro', dark);
   try { localStorage.setItem('secap_theme', dark ? 'escuro' : 'claro'); } catch (_) {}
   updateThemeToggle();
+  window.dispatchEvent(new Event('secap-theme-change'));
 }
 
 function updateThemeToggle() {
@@ -74,6 +75,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) =>
   if (saved === 'escuro' || saved === 'claro') return;
   document.documentElement.classList.toggle('modo-escuro', event.matches);
   updateThemeToggle();
+  window.dispatchEvent(new Event('secap-theme-change'));
 });
 
 function themeToggleMarkup() {

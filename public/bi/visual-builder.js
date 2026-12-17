@@ -563,19 +563,35 @@ const paletteColors = [
   '#b99553',
   '#a5bdc8',
 ];
+function biThemeColor(token, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
+}
+function biThemeSeries(color) {
+  if (!document.documentElement.classList.contains('modo-escuro')) return color;
+  const key = String(color).toLowerCase();
+  if (['#003856', '#002f47', '#003249', '#194621'].includes(key))
+    return key === '#194621' ? '#8fdfad' : biThemeColor('--chart-primary', '#86c6e9');
+  if (['#c93636', '#6b1025', '#ed1c24'].includes(key)) return biThemeColor('--chart-danger', '#ff9f9f');
+  if (key === '#f37021') return biThemeColor('--accent', '#ff8a45');
+  return color;
+}
 function visualOptions(p, rs, c, d) {
   const fmt = (v) => formatVisual(v, d.format),
     cats = d.groups.map((g) => g.name),
     labels = cats.map((v) => visualLabel(p, c, v)),
-    colors = (d.stacked ? d.names : cats).map((n, i) => biCustomColor(c, n, semanticVisualColor(n, i, c.palette))),
+    colors = (d.stacked ? d.names : cats).map((n, i) => biCustomColor(c, n, biThemeSeries(semanticVisualColor(n, i, c.palette)))),
     is100 = ['stacked100', 'stacked100_h'].includes(c.type),
+    themeText = biThemeColor('--text', '#172a34'),
+    themeMuted = biThemeColor('--text-muted', '#64748b'),
+    themeSurface = biThemeColor('--surface', '#fff'),
+    themeBorder = biThemeColor('--border', '#dce6ec'),
     base = {
       animationDuration: 280,
       color: colors,
       textStyle: {
         fontFamily: 'Inter, Segoe UI, Arial, sans-serif',
         fontSize: 11,
-        color: '#627e8d',
+        color: themeMuted,
       },
       aria: { enabled: false },
       tooltip: {
@@ -585,10 +601,10 @@ function visualOptions(p, rs, c, d) {
         enterable: true,
         z: 10,
         padding: 0,
-        backgroundColor: '#fff',
-        borderColor: '#dce6ec',
+        backgroundColor: themeSurface,
+        borderColor: themeBorder,
         borderWidth: 1,
-        textStyle: { color: '#294e63', fontSize: 12 },
+        textStyle: { color: themeText, fontSize: 12 },
         extraCssText: 'border-radius:8px;box-shadow:0 5px 20px rgba(0,47,71,.15);max-width: min(360px, 85vw);',
         formatter: (params) => {
           const items = Array.isArray(params) ? params : [params];
@@ -638,7 +654,7 @@ function visualOptions(p, rs, c, d) {
             items.forEach(v => add(c.agg === 'count' ? 'Quantidade' : (aggregationNames[c.agg] || 'Valor'), v.value, v.color, v.percent != null ? pct(v.percent) : null));
           }
           const body = rows.map(r => `<div style="display:flex;align-items:baseline;gap:7px;padding:3px 0;line-height:1.35"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:${r.color}"></span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(String(r.label || 'Valor'))}</span><strong style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">${esc(r.value)}${r.percent ? ' · ' + esc(r.percent) : ''}</strong></div>`).join('');
-          return `<div style="padding:11px 13px;min-width:170px;max-width:330px;white-space:normal;font-family:inherit"><div style="font-weight:700;color:#003856;padding-bottom:7px;margin-bottom:3px;border-bottom:1px solid #e4edf2;overflow-wrap:anywhere">${esc(String(title))}</div><div style="max-height: min(300px, 45vh);overflow-y:auto">${body}</div>${total !== null ? `<div style="border-top:1px solid #e4edf2;margin-top:6px;padding-top:7px;display:flex;justify-content:space-between;gap:12px"><b>Total</b><strong>${esc(total)}</strong></div>` : ''}</div>`;
+          return `<div style="padding:11px 13px;min-width:170px;max-width:330px;white-space:normal;font-family:inherit"><div style="font-weight:700;color:${themeText};padding-bottom:7px;margin-bottom:3px;border-bottom:1px solid ${themeBorder};overflow-wrap:anywhere">${esc(String(title))}</div><div style="max-height: min(300px, 45vh);overflow-y:auto">${body}</div>${total !== null ? `<div style="border-top:1px solid ${themeBorder};margin-top:6px;padding-top:7px;display:flex;justify-content:space-between;gap:12px"><b>Total</b><strong>${esc(total)}</strong></div>` : ''}</div>`;
         },
       },
       legend: {
@@ -649,7 +665,7 @@ function visualOptions(p, rs, c, d) {
         itemWidth: 9,
         itemHeight: 9,
         itemGap: 17,
-        textStyle: { fontSize: 10, color: '#6e8794' },
+        textStyle: { fontSize: 10, color: themeMuted },
       },
       grid: {
         top: 25,
@@ -671,7 +687,7 @@ function visualOptions(p, rs, c, d) {
         avoidLabelOverlap: true,
         minAngle: 0,
         itemStyle: {
-          borderColor: '#fff',
+          borderColor: themeSurface,
           borderWidth: 3,
           borderRadius: c.type === 'donut' ? 4 : 1,
         },
@@ -680,7 +696,7 @@ function visualOptions(p, rs, c, d) {
           formatter: (v) => v.value > 0 ? `${v.name}\n${formatVisual(v.value, d.format)} · ${v.percent}%` : '',
           fontSize: 10,
           lineHeight: 16,
-          color: '#5a788b',
+          color: themeMuted,
         },
         labelLine: { show: !!c.labels, length: 13, length2: 9 },
         labelLayout: (params) => {
@@ -708,7 +724,7 @@ function visualOptions(p, rs, c, d) {
           top: '36%',
           style: {
             text: formatVisual(total, d.format),
-            fill: '#003856',
+            fill: themeText,
             font: '600 25px Segoe UI',
             textAlign: 'center',
           },
@@ -719,7 +735,7 @@ function visualOptions(p, rs, c, d) {
           top: '47%',
           style: {
             text: c.agg === 'count' ? 'registros na seleção' : aggregationNames[c.agg] || 'Total',
-            fill: '#8a9fa9',
+            fill: themeMuted,
             font: '10px Segoe UI',
             textAlign: 'center',
           },
@@ -766,9 +782,9 @@ function visualOptions(p, rs, c, d) {
           position: 'inside',
           formatter: (v) => `${v.name} (${fmt(v.value)})`,
           fontSize: 10,
-          color: c.labels ? '#fff' : '#446b80',
+          color: c.labels ? '#fff' : themeText,
         },
-        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderColor: themeSurface, borderWidth: 2 },
         data: d.groups.map((g, i) => ({
           name: g.name,
           value: g.total,
@@ -789,8 +805,8 @@ function visualOptions(p, rs, c, d) {
         endAngle: -20,
         min: 0,
         max: maxVal,
-        progress: { show: true, width: 16, itemStyle: { color: '#003856' } },
-        axisLine: { lineStyle: { width: 16, color: [[1, '#e4edf2']] } },
+        progress: { show: true, width: 16, itemStyle: { color: biThemeColor('--chart-primary', '#003856') } },
+        axisLine: { lineStyle: { width: 16, color: [[1, biThemeColor('--chart-track', '#e4edf2')]] } },
         pointer: { show: false },
         axisTick: { show: false },
         splitLine: { show: false },
@@ -800,13 +816,13 @@ function visualOptions(p, rs, c, d) {
           offsetCenter: [0, '-4%'],
           fontSize: 26,
           fontWeight: 700,
-          color: '#003856',
+          color: themeText,
           formatter: (v) => formatVisual(v, d.format),
         },
         title: {
           offsetCenter: [0, '24%'],
           fontSize: 11,
-          color: '#7a93a1',
+          color: themeMuted,
         },
         data: [{ value: val, name: aggregationNames[c.agg] || c.title }],
       },
@@ -818,16 +834,16 @@ function visualOptions(p, rs, c, d) {
       center: ['50%', '52%'],
       radius: '64%',
       indicator: d.groups.map((g) => ({ name: visualLabel(p, c, g.name), max: maxVal })),
-      axisName: { color: '#5a788b', fontSize: 10 },
-      splitArea: { areaStyle: { color: ['#fff', '#f6f9fb'] } },
-      splitLine: { lineStyle: { color: '#dce6ec' } },
+      axisName: { color: themeMuted, fontSize: 10 },
+      splitArea: { areaStyle: { color: [themeSurface, biThemeColor('--surface-2', '#f6f9fb')] } },
+      splitLine: { lineStyle: { color: themeBorder } },
     };
     base.series = [
       {
         type: 'radar',
         symbolSize: 6,
-        lineStyle: { width: 2.5, color: '#003856' },
-        itemStyle: { color: '#003856' },
+        lineStyle: { width: 2.5, color: biThemeColor('--chart-primary', '#003856') },
+        itemStyle: { color: biThemeColor('--chart-primary', '#003856') },
         areaStyle: { color: 'rgba(0, 56, 86, 0.16)' },
         label: { show: !!c.labels, fontSize: 10, formatter: (v) => fmt(v.value) },
         data: [{ value: d.groups.map((g) => g.total || 0), name: c.title }],
@@ -850,7 +866,7 @@ function visualOptions(p, rs, c, d) {
       data: labels,
       splitArea: { show: true },
       axisLabel: {
-        color: '#6e8794',
+        color: themeMuted,
         fontSize: 10,
         interval: 0,
         rotate: labels.length > 6 ? 25 : 0,
@@ -860,7 +876,7 @@ function visualOptions(p, rs, c, d) {
       type: 'category',
       data: d.names,
       splitArea: { show: true },
-      axisLabel: { color: '#6e8794', fontSize: 10, width: 140, overflow: 'truncate' },
+      axisLabel: { color: themeMuted, fontSize: 10, width: 140, overflow: 'truncate' },
     };
     base.visualMap = {
       min: 0,
@@ -871,8 +887,8 @@ function visualOptions(p, rs, c, d) {
       bottom: 4,
       itemWidth: 12,
       itemHeight: 110,
-      textStyle: { fontSize: 9, color: '#6e8794' },
-      inRange: { color: ['#edf4f8', '#75adc2', '#003856'] },
+      textStyle: { fontSize: 9, color: themeMuted },
+      inRange: { color: [biThemeColor('--chart-track', '#edf4f8'), '#75adc2', biThemeColor('--chart-primary', '#003856')] },
     };
     base.series = [
       {
@@ -883,7 +899,7 @@ function visualOptions(p, rs, c, d) {
           fontSize: 10,
           formatter: (v) => (v.value[2] ? fmt(v.value[2]) : ''),
         },
-        itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 3 },
+        itemStyle: { borderColor: themeSurface, borderWidth: 2, borderRadius: 3 },
       },
     ];
   } else if (c.type === 'waterfall') {
@@ -914,9 +930,9 @@ function visualOptions(p, rs, c, d) {
       type: 'category',
       data: wfLabels,
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#e1e9ee' } },
+      axisLine: { lineStyle: { color: themeBorder } },
       axisLabel: {
-        color: '#6e8794',
+        color: themeMuted,
         fontSize: 10,
         interval: 0,
         rotate: wfLabels.length > 6 ? 25 : 0,
@@ -926,11 +942,11 @@ function visualOptions(p, rs, c, d) {
       type: 'value',
       axisLabel: {
         fontSize: 9,
-        color: '#8da0ab',
+        color: themeMuted,
         formatter: (v) =>
           d.format === 'currency' ? formatAxisMoney(v) : formatVisual(v, d.format),
       },
-      splitLine: { lineStyle: { color: '#edf2f5', type: 'dashed' } },
+      splitLine: { lineStyle: { color: biThemeColor('--chart-grid', '#edf2f5'), type: 'dashed' } },
     };
     base.series = [
       {
@@ -948,7 +964,7 @@ function visualOptions(p, rs, c, d) {
         stack: 'wf',
         barMaxWidth: 46,
         itemStyle: {
-          color: (params) => (params.dataIndex === wfLabels.length - 1 ? '#003856' : '#268c48'),
+          color: (params) => (params.dataIndex === wfLabels.length - 1 ? biThemeColor('--chart-primary', '#003856') : '#268c48'),
           borderRadius: [4, 4, 0, 0],
         },
         label: {
@@ -970,7 +986,7 @@ function visualOptions(p, rs, c, d) {
           show: !!c.labels,
           position: 'bottom',
           fontSize: 10,
-          color: '#c93636',
+          color: biThemeColor('--chart-danger', '#c93636'),
           formatter: (v) => '-' + fmt(v.value),
         },
         data: negative,
@@ -983,9 +999,9 @@ function visualOptions(p, rs, c, d) {
         type: 'category',
         data: labels,
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: '#e1e9ee' } },
+        axisLine: { lineStyle: { color: themeBorder } },
         axisLabel: {
-          color: '#5d7684',
+          color: themeMuted,
           fontSize: 11,
           interval: 0,
           width: horizontal ? 160 : 92,
@@ -1001,7 +1017,7 @@ function visualOptions(p, rs, c, d) {
         max: is100 ? 100 : undefined,
         axisLabel: {
           fontSize: 11,
-          color: '#6e8794',
+          color: themeMuted,
           formatter: (v) =>
             is100
               ? v + '%'
@@ -1009,7 +1025,7 @@ function visualOptions(p, rs, c, d) {
                 ? formatAxisMoney(v)
                 : formatVisual(v, d.format),
         },
-        splitLine: { lineStyle: { color: '#edf2f5', type: 'dashed' } },
+        splitLine: { lineStyle: { color: biThemeColor('--chart-grid', '#edf2f5'), type: 'dashed' } },
         axisLine: { show: false },
       };
     base.xAxis = horizontal ? axisNum : axisCat;
@@ -1033,7 +1049,7 @@ function visualOptions(p, rs, c, d) {
           type: 'bar',
           yAxisIndex: 0,
           barMaxWidth: 44,
-          itemStyle: { color: '#003856', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: biThemeColor('--chart-primary', '#003856'), borderRadius: [4, 4, 0, 0] },
           label: {
             show: !!c.labels,
             position: 'top',
@@ -1084,7 +1100,7 @@ function visualOptions(p, rs, c, d) {
             show: !!c.labels,
             position: d.stacked && !d.grouped ? 'inside' : horizontal ? 'right' : 'top',
             fontSize: 10,
-            color: d.stacked && !d.grouped ? '#fff' : '#446b80',
+            color: d.stacked && !d.grouped ? '#fff' : themeText,
             formatter: (v) => {
               if (v.value == null) return '';
               if (d.stacked && Number(v.value) === 0) return '';
@@ -1212,6 +1228,16 @@ function initVisualMounts() {
       });
   }
 }
+window.addEventListener('secap-theme-change', () => {
+  if (typeof echarts === 'undefined') return;
+  for (const [id, info] of chartMounts) {
+    const el = document.getElementById(id);
+    const instance = el && echarts.getInstanceByDom(el);
+    if (!instance || instance.isDisposed()) continue;
+    const editableLabels = info.preview && info.c.labels && ['donut', 'pie'].includes(info.c.type);
+    instance.setOption(visualOptions(info.p, info.rs, { ...info.c, _labelEditor: editableLabels }, info.d), true);
+  }
+});
 function disposeVisuals() {
   for (const instance of activeCharts) {
     if (!instance.isDisposed()) instance.dispose();
@@ -1971,13 +1997,13 @@ function biImproveOptions(o, c, d) {
     o.series[0].label.width = 135;
   }
   if (c.type === 'radar') {
-    const color = biCustomColor(c, 'Série', '#003856');
+    const color = biCustomColor(c, 'Série', biThemeColor('--chart-primary', '#003856'));
     o.series[0].lineStyle.color = color; o.series[0].itemStyle.color = color;
     o.series[0].areaStyle = { color, opacity: .16 };
     o.series[0].label.formatter = v => Array.isArray(v.value) ? '' : formatVisual(v.value,d.format);
   }
   if (c.type === 'gauge') {
-    const color = biCustomColor(c, 'Indicador', '#003856');
+    const color = biCustomColor(c, 'Indicador', biThemeColor('--chart-primary', '#003856'));
     o.series[0].progress.itemStyle.color = color; o.series[0].detail.color = color;
   }
   if (c.type === 'combo') for (const a of o.series) {
@@ -1985,10 +2011,10 @@ function biImproveOptions(o, c, d) {
     a.itemStyle.color = color; if (a.lineStyle) a.lineStyle.color = color;
   }
   if (c.type === 'waterfall') {
-    o.series[1].itemStyle.color = v => biCustomColor(c,v.dataIndex === d.groups.length ? 'Total' : 'Acréscimo',v.dataIndex === d.groups.length ? '#003856' : '#268c48');
-    o.series[2].itemStyle.color = biCustomColor(c,'Dedução','#c93636');
+    o.series[1].itemStyle.color = v => biCustomColor(c,v.dataIndex === d.groups.length ? 'Total' : 'Acréscimo',v.dataIndex === d.groups.length ? biThemeColor('--chart-primary', '#003856') : '#268c48');
+    o.series[2].itemStyle.color = biCustomColor(c,'Dedução',biThemeColor('--chart-danger', '#c93636'));
   }
-  if (c.type === 'heatmap') o.visualMap.inRange.color = ['Baixo','Médio','Alto'].map((n,i)=>biCustomColor(c,n,['#edf4f8','#75adc2','#003856'][i]));
+  if (c.type === 'heatmap') o.visualMap.inRange.color = ['Baixo','Médio','Alto'].map((n,i)=>biCustomColor(c,n,[biThemeColor('--chart-track', '#edf4f8'),'#75adc2',biThemeColor('--chart-primary', '#003856')][i]));
   if (o.legend?.show && c.legendPosition) {
     o.legend.left = `${Math.max(0,Math.min(1,Number(c.legendPosition.x)||0))*100}%`;
     o.legend.top = `${Math.max(0,Math.min(.94,Number(c.legendPosition.y)||0))*100}%`;

@@ -309,3 +309,150 @@ html.modo-escuro .content :is(.backlink, .project-return):hover { background: va
 html.modo-escuro .subtabs { background: var(--superficie); border-color: var(--borda); }
 html.modo-escuro .subtabs button { color: var(--texto-suave); }
 html.modo-escuro .subtabs button:is(.active, :hover) { background: var(--superficie-suave); color: var(--texto); }
+
+/* Registros nas visualizações Cards e Tabela. O CSS legado fixa cores claras. */
+html.modo-escuro .content .municipal-work-card .work-card-band {
+  background: var(--superficie-suave);
+  border-color: var(--destaque) !important;
+}
+html.modo-escuro .content .municipal-work-card .work-card-heading,
+html.modo-escuro .content .municipal-work-card .work-card-heading h3 {
+  color: var(--texto) !important;
+}
+html.modo-escuro .content .municipal-work-card .rc-grid,
+html.modo-escuro .content .municipal-work-card .rc-foot { border-color: var(--borda); }
+html.modo-escuro .content .municipal-work-card .rc-item span { color: var(--texto-suave) !important; }
+html.modo-escuro .content .municipal-work-card .rc-item b { color: var(--texto) !important; }
+html.modo-escuro .content .municipal-work-card .rc-open { color: var(--link); }
+html.modo-escuro .badge[data-status-chip] {
+  background: var(--superficie-suave) !important;
+  color: var(--texto) !important;
+  border-color: var(--borda) !important;
+}
+html.modo-escuro .badge[data-status-chip]::before { filter: brightness(1.35); }
+
+html.modo-escuro .tablewrap table thead th,
+html.modo-escuro .tablewrap table thead th:first-child {
+  background: var(--marca-fundo) !important;
+  color: var(--texto-na-marca) !important;
+}
+html.modo-escuro .tablewrap table tbody tr { background: var(--superficie); }
+html.modo-escuro .tablewrap table tbody tr:nth-child(even) { background: var(--superficie-suave); }
+html.modo-escuro .tablewrap table tbody td,
+html.modo-escuro .tablewrap table tbody td:first-child { background: inherit; color: var(--texto); }
+html.modo-escuro .tablewrap table tbody tr:hover,
+html.modo-escuro .tablewrap table tbody tr:hover td { background: var(--superficie-suave); }
+html.modo-escuro .tablewrap table tbody td:first-child::after,
+html.modo-escuro .tablewrap table thead th:first-child::after { background: var(--borda); }
+html.modo-escuro .records-sheet tbody td:first-child button { color: var(--link) !important; }
+html.modo-escuro .records-sheet tbody td:is(:focus, :focus-within) {
+  background: var(--superficie-suave) !important;
+  outline-color: var(--foco) !important;
+}
+
+/* Histórico dos registros no modal da visão geral. */
+html.modo-escuro .editor-detail-obra,
+html.modo-escuro .editor-changes-table td:first-child { color: var(--texto); }
+html.modo-escuro .editor-detail-obra small,
+html.modo-escuro .editor-changes-table .editor-before,
+html.modo-escuro .editor-none { color: var(--texto-suave); }
+html.modo-escuro .editor-changes-table th { background: var(--marca-fundo); color: var(--texto-na-marca); }
+html.modo-escuro .editor-changes-table td { border-color: var(--borda); }
+html.modo-escuro .editor-changes-table .editor-after b { color: var(--sucesso-texto); }
+
+/* Componentes que ainda usavam cores fixas no tema claro. */
+html.modo-escuro .loginart::before,
+html.modo-escuro .loginart::after,
+html.modo-escuro .login .loginart::before,
+html.modo-escuro .login .loginart::after {
+  border-color: var(--decorative-ring) !important;
+  background: transparent !important;
+  box-shadow: 0 0 0 18px var(--fundo), 0 0 0 34px var(--decorative-ring),
+    0 0 0 52px var(--fundo), 0 0 0 68px var(--decorative-ring) !important;
+}
+html.modo-escuro .login::before,
+html.modo-escuro .login::after { background: var(--fundo); }
+html.modo-escuro .page-layout-toolbar,
+html.modo-escuro .bi-filters,
+html.modo-escuro .bi-filters .search,
+html.modo-escuro .filters .search,
+html.modo-escuro .banner {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+html.modo-escuro .page-layout-toolbar > div:first-child strong,
+html.modo-escuro .page-layout-toolbar strong,
+html.modo-escuro .folder-kpis b,
+html.modo-escuro :is(.timeline-row h3, .calendar-bar b, .hbar-top b) { color: var(--text); }
+html.modo-escuro .page-layout-toolbar small,
+html.modo-escuro :is(.timeline-row p, .timeline-date small, .calendar-bar span, .hbar-top, .hbar small) { color: var(--text-muted); }
+html.modo-escuro .page-layout-toolbar .layout-toolbar-icon,
+html.modo-escuro :is(.timeline-date, .calendar-bar) { background: var(--surface-2); color: var(--text); }
+html.modo-escuro .page-layout-toolbar .layout-toolbar-icon svg,
+html.modo-escuro .bi-folder .folder svg { color: var(--link); stroke: currentColor; }
+html.modo-escuro .timeline-row { border-color: var(--border); }
+html.modo-escuro .bi-folder .pfooter,
+html.modo-escuro .content .pfooter { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+html.modo-escuro .bi-folder .pfooter :is(svg, span, strong) { color: var(--text); }
+html.modo-escuro .bi-folder .folder { background: var(--surface-2) !important; color: var(--link) !important; }
+html.modo-escuro .bi-folder .folder-kpis { border-color: var(--border); }
+html.modo-escuro .bi-folder :is(.folder-kpis small, .panel-type) { color: var(--text-muted); }
+html.modo-escuro .project.bi-folder,
+html.modo-escuro .project.bi-folder:hover { border-color: var(--border) !important; border-left-color: var(--folder-accent, var(--border)) !important; }
+html.modo-escuro :is(.progress, .hbar .progress, .ms-bar-track, .rc-progress .progress) { background: var(--chart-track); }
+html.modo-escuro .currency-field .currency-prefix { color: var(--text-muted); }
+html.modo-escuro :is(.bi-filters .search input, .filters .search input) { background: var(--campo-fundo); color: var(--text); }
+html.modo-escuro :is(input, textarea):-webkit-autofill,
+html.modo-escuro :is(input, textarea):-webkit-autofill:is(:hover, :focus) {
+  -webkit-text-fill-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--campo-fundo) inset;
+  caret-color: var(--text);
+}
+
+/* Listas, indicadores e estados que ainda recebem cores do CSS da visão geral. */
+html.modo-escuro .overview-balanced .panel,
+html.modo-escuro .overview-balanced .balanced-kpis .dkpi { background: var(--surface) !important; border-color: var(--border) !important; }
+html.modo-escuro .overview-balanced .panelhead,
+html.modo-escuro .balanced-deliveries li,
+html.modo-escuro .balanced-attention-table td { border-color: var(--border); }
+html.modo-escuro .overview-balanced :is(.panelhead h2, .balanced-obra-link, .balanced-empty>b,
+  .balanced-attention-table td, .balanced-deliveries b, .balanced-deliveries strong,
+  .dkpi-num) { color: var(--text) !important; }
+html.modo-escuro .overview-balanced :is(.panelhead small, .balanced-attention-table td small,
+  .balanced-deliveries small, .balanced-empty, .dkpi-sub) { color: var(--text-muted) !important; }
+html.modo-escuro .overview-balanced :is(.balanced-attention-table th, .balanced-delivery-date,
+  .dkpi-ico) { background: var(--surface-2) !important; color: var(--text) !important; }
+html.modo-escuro .overview-balanced .balanced-attention-table th { color: var(--text-muted) !important; }
+
+/* Status: uma camada discreta preserva o significado sem criar manchas claras. */
+html.modo-escuro :is(.access-status, .weekly-notify-status, .att-tag) {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+html.modo-escuro :is(.access-status.pending, .weekly-notify-status.is-pendente) {
+  background: var(--status-warning-bg) !important; color: var(--aviso-texto) !important;
+}
+html.modo-escuro :is(.access-status.approved, .weekly-notify-status.is-enviado) {
+  background: var(--status-success-bg) !important; color: var(--sucesso-texto) !important;
+}
+html.modo-escuro :is(.access-status.rejected, .weekly-notify-status.is-erro) {
+  background: var(--status-danger-bg) !important; color: var(--erro-texto) !important;
+}
+html.modo-escuro .access-request.is-pending,
+html.modo-escuro .access-request:not(.is-pending) { background: var(--surface); }
+html.modo-escuro :is(.access-search input, .access-perm select) {
+  background: var(--campo-fundo); color: var(--text); border-color: var(--border);
+}
+html.modo-escuro .access-perm:is(.is-view, .is-edit) select { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+html.modo-escuro :is(.access-person strong, .access-list-head, .access-empty strong,
+  .access-error strong, .weekly-notify-table details summary, .admin-bell-head strong) { color: var(--text); }
+html.modo-escuro :is(.access-person>span, .access-role>span, .access-date>span,
+  .access-role small, .access-date small, .access-list-head span) { color: var(--text-muted); }
+html.modo-escuro .loginart { background: var(--marca-fundo) !important; }
+html.modo-escuro .loginart::before,
+html.modo-escuro .loginart::after {
+  box-shadow: 0 0 0 18px var(--marca-fundo), 0 0 0 34px var(--decorative-ring),
+    0 0 0 52px var(--marca-fundo), 0 0 0 68px var(--decorative-ring) !important;
+}

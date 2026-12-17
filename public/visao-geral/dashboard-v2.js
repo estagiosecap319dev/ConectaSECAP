@@ -6,6 +6,17 @@
   var live = [];
   var renderGeneration = 0;
   var statusSelected = {};
+  function themeColor(token, fallback) {
+    return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
+  }
+  function chartSeriesColor(color) {
+    if (!document.documentElement.classList.contains('modo-escuro')) return color;
+    var key = String(color).toLowerCase();
+    if (['#002f47', '#003249', '#003856', '#194621'].includes(key))
+      return key === '#194621' ? '#8fdfad' : themeColor('--chart-primary', '#86c6e9');
+    if (['#c93636', '#6b1025'].includes(key)) return themeColor('--chart-danger', '#ff9f9f');
+    return color;
+  }
 
   function rowsOf(projects) {
     var out = [];
@@ -875,8 +886,8 @@
             xAxis: {
               type: 'value',
               minInterval: 1,
-              axisLabel: { color: '#667b89' },
-              splitLine: { lineStyle: { color: '#edf2f5' } },
+              axisLabel: { color: themeColor('--text-muted', '#667b89') },
+              splitLine: { lineStyle: { color: themeColor('--chart-grid', '#edf2f5') } },
             },
             yAxis: {
               type: 'category',
@@ -885,7 +896,7 @@
               axisTick: { show: false },
               axisLine: { show: false },
               axisLabel: {
-                color: '#003249',
+                color: themeColor('--text-muted', '#003249'),
                 fontSize: 14,
                 width: 140,
                 overflow: 'break',
@@ -897,13 +908,13 @@
                 type: 'bar',
                 name: 'Obras',
                 barMaxWidth: 22,
-                label: { show: true, position: 'right', color: '#003249', fontWeight: 700 },
+                label: { show: true, position: 'right', color: themeColor('--text', '#003249'), fontWeight: 700 },
                 data: names.map(function (name) {
                   return {
                     name: name,
                     value: counts[name],
                     itemStyle: {
-                      color: situationColor(name),
+                      color: chartSeriesColor(situationColor(name)),
                       borderColor: '#bbcbd5',
                       borderWidth: 1,
                       borderRadius: [0, 4, 4, 0],
@@ -974,8 +985,8 @@
             xAxis: {
               type: 'value',
               max: 100,
-              axisLabel: { formatter: '{value}%', color: '#66737c' },
-              splitLine: { lineStyle: { color: '#e5e9ec' } },
+              axisLabel: { formatter: '{value}%', color: themeColor('--text-muted', '#66737c') },
+              splitLine: { lineStyle: { color: themeColor('--chart-grid', '#e5e9ec') } },
             },
             yAxis: {
               type: 'category',
@@ -983,7 +994,7 @@
               data: rows.map(function (r) {
                 return r[0] + ' (' + r[2] + '/' + r[3] + ' com medição)';
               }),
-              axisLabel: { color: '#202a30', width: 130, overflow: 'truncate' },
+              axisLabel: { color: themeColor('--text-muted', '#202a30'), width: 130, overflow: 'truncate' },
               axisLine: { show: false },
               axisTick: { show: false },
             },
@@ -995,13 +1006,13 @@
                 }),
                 barWidth: 16,
                 showBackground: true,
-                backgroundStyle: { color: '#f4f5f5', borderRadius: 8 },
+                backgroundStyle: { color: themeColor('--chart-track', '#f4f5f5'), borderRadius: 8 },
                 itemStyle: { color: '#f37021', borderRadius: 8 },
                 label: {
                   show: true,
                   position: 'right',
                   formatter: '{c}%',
-                  color: '#002f47',
+                  color: themeColor('--text', '#002f47'),
                   fontWeight: 700,
                 },
               },
@@ -1054,9 +1065,9 @@
                         ? f(v / 1e3) + ' mil'
                         : v;
                 },
-                color: '#66737c',
+                color: themeColor('--text-muted', '#66737c'),
               },
-              splitLine: { lineStyle: { color: '#e5e9ec' } },
+              splitLine: { lineStyle: { color: themeColor('--chart-grid', '#e5e9ec') } },
             },
             yAxis: {
               type: 'category',
@@ -1064,7 +1075,7 @@
               data: list.map(function (r) {
                 return r[0];
               }),
-              axisLabel: { color: '#202a30', width: 130, overflow: 'truncate' },
+              axisLabel: { color: themeColor('--text-muted', '#202a30'), width: 130, overflow: 'truncate' },
               axisLine: { show: false },
               axisTick: { show: false },
             },
@@ -1075,7 +1086,7 @@
                   return r[1];
                 }),
                 barWidth: 16,
-                itemStyle: { color: '#002f47', borderRadius: 8 },
+                itemStyle: { color: themeColor('--chart-primary', '#002f47'), borderRadius: 8 },
               },
             ],
           },
@@ -1083,6 +1094,12 @@
         );
     }
   }
+  window.addEventListener('secap-theme-change', function () {
+    if (typeof tab !== 'undefined' && tab === 'dashboard') {
+      var projects = dashProjects();
+      drawCharts(projects, rowsOf(projects).map(info));
+    }
+  });
   window.addEventListener('resize', function () {
     live.forEach(function (c) {
       try {

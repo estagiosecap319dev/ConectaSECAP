@@ -439,6 +439,8 @@ function overviewStatusPanel(all) {
 function drawOverviewStatusChart(values,total) {
   const el=document.getElementById('overviewStatusChart');
   if(!el||typeof echarts==='undefined')return;
+  const themeToken=(name,fallback)=>getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback;
+  const dark=document.documentElement.classList.contains('modo-escuro');
   const chart=echarts.getInstanceByDom(el)||echarts.init(el);
   el.style.height=Math.max(260,values.length*40+40)+'px';chart.resize();
   const pct=v=>total?Math.round(v/total*100):0;
@@ -447,14 +449,16 @@ function drawOverviewStatusChart(values,total) {
     tooltip:{trigger:'item',confine:true,formatter:p=>`${esc(p.name)}<br><b>${p.value}</b> ${p.value===1?'obra':'obras'} · ${pct(p.value)}% do total`},
     xAxis:{type:'value',min:0,max:Math.max(1,total),minInterval:1,axisLabel:{show:false},splitLine:{show:false}},
     yAxis:{type:'category',inverse:true,data:values.map(v=>v[0]),axisTick:{show:false},axisLine:{show:false},
-      axisLabel:{color:'#003249',fontSize:12,width:96,overflow:'break',lineHeight:15}},
-    series:[{type:'bar',name:'Obras',barMaxWidth:22,cursor:'pointer',showBackground:true,backgroundStyle:{color:'#eef3f6',borderRadius:[0,4,4,0]},
-      label:{show:true,position:'right',color:'#003249',fontWeight:700,formatter:p=>`${p.value} (${pct(p.value)}%)`},
-      data:values.map(([name,count])=>({name,value:count,itemStyle:{color:overviewBarColor(name),borderRadius:[0,4,4,0]}}))}]
+      axisLabel:{color:themeToken('--text-muted','#64748b'),fontSize:12,width:96,overflow:'break',lineHeight:15}},
+    series:[{type:'bar',name:'Obras',barMaxWidth:22,cursor:'pointer',showBackground:true,backgroundStyle:{color:themeToken('--chart-track','#eef3f6'),borderRadius:[0,4,4,0]},
+      label:{show:true,position:'right',color:themeToken('--text','#003249'),fontWeight:700,formatter:p=>`${p.value} (${pct(p.value)}%)`},
+      data:values.map(([name,count])=>({name,value:count,itemStyle:{color:dark&&['#003856','#003249','#002f47'].includes(overviewBarColor(name).toLowerCase())?themeToken('--chart-primary','#86c6e9'):dark&&['#a82929','#c93636'].includes(overviewBarColor(name).toLowerCase())?themeToken('--chart-danger','#ff9f9f'):overviewBarColor(name),borderRadius:[0,4,4,0]}}))}]
   },true);
   chart.off('click');chart.on('click',e=>{if(e.name)dashStatusWorks(e.name);});
   if(window.ResizeObserver&&!el._statusResize){el._statusResize=new ResizeObserver(()=>{if(!chart.isDisposed())chart.resize();});el._statusResize.observe(el);}
+  el._themeRedraw=()=>drawOverviewStatusChart(values,total);
 }
+window.addEventListener('secap-theme-change',()=>document.getElementById('overviewStatusChart')?._themeRedraw?.());
 // Campos de mesmo nome em projetos diferentes: os IDs originais são preservados.
 function overviewCommonColumns(projects) {
   if(!projects.length)return [];
