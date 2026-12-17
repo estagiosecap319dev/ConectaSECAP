@@ -451,6 +451,12 @@ body:has(#modal .record-edit-overlay) {
 #modal .record-edit-dialog .record-edit-delete {
   margin-inline-end: auto;
 }
+#modal .record-edit-dialog .record-edit-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
 #modal .record-edit-dialog .record-edit-actions {
   display: flex;
   flex-wrap: wrap;

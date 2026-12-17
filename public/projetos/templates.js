@@ -2473,6 +2473,7 @@ openRecordForm = function (pid, rid = '') {
      </div>
      </div>`,
     `${edit && r ? `<div class="record-edit-delete">${btn('Excluir', `deleteRecord('${pid}','${rid}')`, 'trash')}</div>` : ''}
+     ${obraNavButtons ? `<div class="record-edit-footer-nav" aria-label="Navegação entre obras">${obraNavButtons}</div>` : ''}
      <div class="record-edit-actions">
        ${btn('Cancelar', `handleCancelFromRecordForm('${pid}','${rid}')`, 'arrow')}
        ${canEditAnyField
