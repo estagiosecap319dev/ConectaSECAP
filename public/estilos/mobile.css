@@ -268,13 +268,19 @@
   min-width: 0;
   margin: 0;
 }
+#modal .record-edit-dialog .record-edit-title span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #d8e8f0;
+}
 #modal .record-edit-dialog .record-edit-title small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  font-weight: 400;
-  opacity: .85;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  opacity: 1;
 }
 #modal .record-edit-dialog .dialogbody {
   width: 100%;

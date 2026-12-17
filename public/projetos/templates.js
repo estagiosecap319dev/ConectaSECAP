@@ -2436,13 +2436,14 @@ openRecordForm = function (pid, rid = '') {
   document.querySelector('#modal .overlay')?.classList.add('record-edit-overlay');
   document.querySelector('#modal .dialog')?.classList.add('record-edit-dialog');
   const dialog = document.querySelector('#modal .record-edit-dialog');
+  dialog?.querySelector('.dialoghead button[aria-label="Voltar e fechar esta janela"]')?.remove();
   const title = r ? `Editar obra / subprojeto · ${recordTitle(r, p)}` : 'Cadastrar obra / subprojeto';
   dialog?.setAttribute('aria-label', title);
   const heading = dialog?.querySelector('.dialoghead h2');
   if (heading) {
     heading.classList.add('record-edit-title');
     heading.innerHTML = `<span>${r ? 'Editar obra / subprojeto' : 'Cadastrar obra / subprojeto'}</span>${r ? `<small title="${esc(recordTitle(r, p))}">${esc(recordTitle(r, p))}</small>` : ''}`;
-    heading.insertAdjacentHTML('beforebegin', `<button class="record-edit-back" type="button" onclick="handleCancelFromRecordForm('${pid}','${rid}')" aria-label="Voltar às obras">${icon('arrow')}<span>Voltar às obras</span></button>`);
+    heading.insertAdjacentHTML('beforebegin', `<button class="record-edit-back" type="button" onclick="handleCancelFromRecordForm('${pid}','${rid}')" aria-label="Voltar às obras">${icon('arrow').replace('<svg ', '<svg style="transform:rotate(180deg)" ')}<span>Voltar às obras</span></button>`);
   }
   // Restaura nos campos o que já foi alterado nesta obra caso você tenha ido e voltado entre obras
   if (rid) restoreStagedValuesToForm(rid);
