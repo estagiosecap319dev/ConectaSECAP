@@ -566,6 +566,15 @@ details.record-group summary span {
   width: 1400px !important;
 }
 
+.dialog:has(.edit-cards-grid) .dialoghead h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dialog:has(.edit-cards-grid) .dialoghead .iconbtn {
+  flex: none;
+}
+
 /* Se a classe do container da modal for diferente no projeto */
 #modal .dialog,
 .modal-content {

@@ -2255,19 +2255,24 @@ function goToAdjacentObra(pid, currentRid, direction = 'next', mode = 'view') {
   if (!targetRecord) return;
 
   if (mode === 'edit') {
+    const scrollTop = document.querySelector('#modal .dialogbody')?.scrollTop || 0;
     // Guarda automaticamente as alterações da obra atual na sessão sem exigir salvamento nem perguntar descarte
     syncCurrentFormToSession();
     secapEditSession.isSwitchingObra = true;
-    openRecordForm(pid, targetRecord.id);
-    secapEditSession.isSwitchingObra = false;
+    try {
+      openRecordForm(pid, targetRecord.id);
+    } finally {
+      secapEditSession.isSwitchingObra = false;
+    }
     const dialogBody = document.querySelector('#modal .dialogbody');
-    if (dialogBody) dialogBody.scrollTop = 0;
+    if (dialogBody) dialogBody.scrollTop = scrollTop;
     return;
   }
 
+  const scrollTop = document.getElementById('fullscreenDetailView')?.scrollTop || 0;
   editRecord(pid, targetRecord.id);
   const detailView = document.getElementById('fullscreenDetailView');
-  if (detailView) detailView.scrollTop = 0;
+  if (detailView) detailView.scrollTop = scrollTop;
 }
 
 function renderObraNavButtons(pid, rid, prevRecord, nextRecord, mode = 'view') {
@@ -2554,6 +2559,13 @@ openRecordForm = function (pid, rid = '') {
         : '') +
       obraFooterNavButtons
   );
+  if (r) {
+    const dialog = document.querySelector('#modal .dialog');
+    const title = `Editar obra / subprojeto · ${recordTitle(r, p)}`;
+    dialog?.setAttribute('aria-label', title);
+    const heading = dialog?.querySelector('.dialoghead h2');
+    if (heading) heading.textContent = title;
+  }
   // Restaura nos campos o que já foi alterado nesta obra caso você tenha ido e voltado entre obras
   if (rid) restoreStagedValuesToForm(rid);
 };
