@@ -193,7 +193,7 @@ function compositeGroups(p, rs, fields, ignoreCase = false) {
 function fieldCell(p, r, f) {
   const v = r[f.id];
   if (v == null || v === '') return '<span class="no-information">Não informado</span>';
-  return f.type === 'date' ? date(v) : f.type === 'currency' ? money(v) : esc(v);
+  return f.type === 'date' ? date(v) : isExecutionPercentField(f) ? executionPercentText(v) : f.type === 'currency' ? money(v) : esc(v);
 }
 function groupedTopicView(p, rs, c, scope) {
   const fields = c.fields.map((id) => p.fields.find((f) => f.id === id)).filter(Boolean),

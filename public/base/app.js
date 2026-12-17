@@ -900,6 +900,7 @@ function table(rs, limited = false) {
                 .map((f) => {
                   const val = r[f.id];
                   if (f.type === 'date') return `<td>${date(val)}</td>`;
+                  if (isExecutionPercentField(f)) return `<td>${executionPercentText(val)}</td>`;
                   if (f.type === 'currency')
                     return `<td>${val !== '' && val != null ? money(val) : '—'}</td>`;
                   if (f.id === 'status') return `<td>${badge(val)}</td>`;
@@ -998,7 +999,8 @@ function editRecord(pid, rid = '') {
             const val = r[f.id];
             let displayVal = esc(val ?? '—');
             if (f.type === 'date') displayVal = date(val);
-            if (f.type === 'currency') displayVal = val !== '' && val != null ? money(val) : '—';
+            if (isExecutionPercentField(f)) displayVal = executionPercentText(val);
+            else if (f.type === 'currency') displayVal = val !== '' && val != null ? money(val) : '—';
 
             return `
             <div class="detail-card">
@@ -1819,7 +1821,7 @@ function renderCustomFilterChips(p) {
             .filter(Boolean)
             .join(' ');
         } else if (['number', 'currency'].includes(f?.type)) {
-          const fmtVal = (v) => (f.type === 'currency' ? money(v) : v);
+          const fmtVal = (v) => (isExecutionPercentField(f) ? executionPercentText(v) : f.type === 'currency' ? money(v) : v);
           desc = [
             flt.value !== '' ? `mín. ${fmtVal(flt.value)}` : '',
             flt.valueTo !== '' ? `máx. ${fmtVal(flt.valueTo)}` : '',
@@ -2162,7 +2164,7 @@ function renderCustomFilterChips(p) {
             .filter(Boolean)
             .join(' ');
         } else if (['number', 'currency'].includes(f?.type)) {
-          const fmtVal = (v) => (f.type === 'currency' ? money(v) : v);
+          const fmtVal = (v) => (isExecutionPercentField(f) ? executionPercentText(v) : f.type === 'currency' ? money(v) : v);
           desc = [
             flt.value !== '' ? `mín. ${fmtVal(flt.value)}` : '',
             flt.valueTo !== '' ? `máx. ${fmtVal(flt.valueTo)}` : '',
@@ -2468,7 +2470,7 @@ function bi() {
         .map(
           (f) =>
             `<div class="chartrow"><span>${esc(f.name)}</span><b>${
-              f.type === 'currency' ? money(sum(rs, f.id)) : sum(rs, f.id).toLocaleString('pt-BR')
+              isExecutionPercentField(f) ? executionPercentText(sum(rs, f.id)) : f.type === 'currency' ? money(sum(rs, f.id)) : sum(rs, f.id).toLocaleString('pt-BR')
             }</b></div>`
         )
         .join('') ||
@@ -3933,7 +3935,7 @@ function inputField(f, value, disabled) {
     const p = db.projects.find((item) => item.id === projectId);
     const bairros = [...new Set([...(window.SECAP_BAIRROS || []), ...(p?.records || []).map((r) => String(r[f.id] || '').trim()).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     input = `<input ${attrs} type="text" list="bairros-${esc(f.id)}" value="${esc(currentValue)}"><datalist id="bairros-${esc(f.id)}">${bairros.map((bairro) => `<option value="${esc(bairro)}"></option>`).join('')}</datalist>`;
-  } else if (f.type === 'currency') {
+  } else if (f.type === 'currency' && !isExecutionPercentField(f)) {
     // Campo visível em R$ (1.519.076,06); o campo escondido com o mesmo nome guarda o número
     // puro (1519076.06), que é o que a gravação e a detecção de alterações leem.
     const shown = currencyInputText(currentValue);
@@ -3949,7 +3951,7 @@ function inputField(f, value, disabled) {
     ? `<small>${esc(f.help)}</small>`
     : f.type === 'date'
       ? '<small>Aparece automaticamente no calendário.</small>'
-      : f.type === 'currency'
+      : f.type === 'currency' && !isExecutionPercentField(f)
         ? '<small>Digite só os números: os centavos entram primeiro (ex.: 125050 = 1.250,50).</small>'
         : '';
   return `<div class="field"><label>${esc(f.name)}${f.required ? ' *' : ''}</label>${input}${help}</div>`;
@@ -4093,7 +4095,8 @@ function editRecord(pid, rid = '') {
             const val = r[f.id];
             let displayVal = esc(val ?? '—');
             if (f.type === 'date') displayVal = date(val);
-            if (f.type === 'currency') displayVal = val !== '' && val != null ? money(val) : '—';
+            if (isExecutionPercentField(f)) displayVal = executionPercentText(val);
+            else if (f.type === 'currency') displayVal = val !== '' && val != null ? money(val) : '—';
 
             return `
             <div class="detail-card">
@@ -4533,6 +4536,20 @@ function detectFieldType(sampleValues) {
   return 'text';
 }
 
+function isExecutionPercentField(field) {
+  const name = String(field?.name || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%]/g, '');
+  return /^(?:%deexecucao|percentualdeexecucao|percentualexecucao|execucao%)$/.test(name);
+}
+
+function executionPercentText(value) {
+  if (value === '' || value == null) return '—';
+  const n = Number(String(value).trim().replace(/%$/, '').replace(',', '.'));
+  return Number.isFinite(n)
+    ? n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%'
+    : esc(String(value));
+}
+
 let importReview = null;
 function planRecordImport(existing, incoming, keys) {
   const fields = [...new Set(keys.filter((k) => k !== 'id'))].sort();
@@ -4754,7 +4771,9 @@ async function runImport() {
       // Se não existir o campo no projeto, cria um novo campo automaticamente com base nos dados da coluna
       if (!existingField) {
         const samples = rows.map((r) => r[index]);
-        const detectedType = /^(inicio|fim|termino)(da)?vigencia$/.test(normHeader) ? 'date' : detectFieldType(samples);
+        const detectedType = isExecutionPercentField({ name: header })
+          ? 'number'
+          : /^(inicio|fim|termino)(da)?vigencia$/.test(normHeader) ? 'date' : detectFieldType(samples);
         const newFieldId = 'f_' + normHeader + '_' + uid().slice(0, 4);
 
         existingField = {

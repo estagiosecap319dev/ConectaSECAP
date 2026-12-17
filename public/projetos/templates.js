@@ -1356,6 +1356,7 @@ function resetSecapEditSession() {
 function getRecordDisplayValue(field, rawValue) {
   if (rawValue === '' || rawValue === null || rawValue === undefined) return '—';
   if (field?.type === 'date') return typeof date === 'function' ? date(rawValue) : String(rawValue);
+  if (isExecutionPercentField(field)) return executionPercentText(rawValue);
   if (field?.type === 'currency')
     return typeof money === 'function' ? money(rawValue) : String(rawValue);
   if (field?.type === 'boolean') {
@@ -2409,7 +2410,8 @@ editRecord = function (pid, rid = '') {
                 const val = r[f.id];
                 let displayVal = esc(val ?? '—');
                 if (f.type === 'date') displayVal = date(val);
-                if (f.type === 'currency')
+                if (isExecutionPercentField(f)) displayVal = executionPercentText(val);
+                else if (f.type === 'currency')
                   displayVal = val !== '' && val != null ? money(val) : '—';
 
                 const canEditThis = viewAllowed !== null && viewAllowed.includes(String(f.id));
