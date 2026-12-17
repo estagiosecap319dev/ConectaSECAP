@@ -2433,6 +2433,8 @@ openRecordForm = function (pid, rid = '') {
         : '') +
       obraFooterNavButtons
   );
+  document.querySelector('#modal .overlay')?.classList.add('record-edit-overlay');
+  document.querySelector('#modal .dialog')?.classList.add('record-edit-dialog');
   if (r) {
     const dialog = document.querySelector('#modal .dialog');
     const title = `Editar obra / subprojeto · ${recordTitle(r, p)}`;
