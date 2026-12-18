@@ -1,7 +1,7 @@
 /* Central individual de acompanhamento. Dados de consulta e atividade vêm do Supabase. */
 (function () {
   'use strict';
-  let snapshot = null, loading = false, error = '', filter = 'pending', sort = 'priority';
+  let snapshot = null, loading = false, error = '', filter = 'pending', sort = 'idle';
   let search = '', selected = '', activityLimit = 40, generation = 0;
   const DAY = 86400000;
   const key = () => String(window.SECAP_ACTOR_ID || session || '');
@@ -71,14 +71,15 @@
   }
   function row(i) {
     const stage = typeof workSituation === 'function' ? workSituation(i.r,i.p) : String(val(i.r,i.p,'status') || 'Não informada');
-    const daysWithoutEdit = age(i.m.last_edit_at || i.m.updated_at || i.m.created_at);
-    const editLabel = !Number.isFinite(daysWithoutEdit) ? 'Sem edição registrada' :
-      daysWithoutEdit === 0 ? 'Editada hoje' : daysWithoutEdit === 1 ? '1 dia sem edição' : daysWithoutEdit + ' dias sem edição';
-    return '<article class="wm-work"><div class="wm-work-main"><small>' + safe(i.p.name) + '</small><h3>' + safe(recordTitle(i.r,i.p)) +
-      '</h3><p>Situação: <strong>' + safe(stage) +
-      '</strong></p></div><div class="wm-work-signals"><span class="wm-edit-age" title="Tempo desde a última edição da obra">' + safe(editLabel) +
-      '</span>' + (i.pending.length ? '<span class="wm-pending-count">' + i.pending.length + (i.pending.length === 1 ? ' pendência' : ' pendências') + '</span>' : '') +
-      '</div><button class="btn primary" type="button" onclick="monitorOpen(' +
+    const lastMine = i.m.last_my_edit_at;
+    const daysWithoutEdit = age(lastMine || i.m.created_at);
+    const severity = !Number.isFinite(daysWithoutEdit) ? 'unknown' : daysWithoutEdit >= 30 ? 'critical' : daysWithoutEdit >= 7 ? 'attention' : 'recent';
+    const editNote = lastMine ? 'Sua última edição: ' + when(lastMine) : 'Nenhuma edição sua registrada';
+    return '<article class="wm-work wm-work-' + severity + '"><div class="wm-idle" title="Dias desde sua última edição nesta obra"><strong>' +
+      (Number.isFinite(daysWithoutEdit) ? daysWithoutEdit : '—') + '</strong><span>DIAS SEM SUA EDIÇÃO</span></div><div class="wm-work-main"><small>' + safe(i.p.name) +
+      '</small><h3>' + safe(recordTitle(i.r,i.p)) + '</h3><p>Situação: <strong>' + safe(stage) +
+      '</strong></p><div class="wm-work-meta"><span>' + safe(editNote) + '</span>' + (i.pending.length ? '<span>' + i.pending.length + (i.pending.length === 1 ? ' pendência' : ' pendências') + '</span>' : '') +
+      '</div></div><button class="btn primary" type="button" onclick="monitorOpen(' +
       JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></article>';
   }
   function detail(i) {
@@ -172,14 +173,14 @@
     const pending = all.filter(i => i.pending.length), recent = all.filter(i => i.recent);
     let shown = all.filter(i => filter === 'pending' ? i.pending.length : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : filter === 'priority' ? i.priority > 0 : true)
       .filter(i => !search || [recordTitle(i.r,i.p),i.p.name,val(i.r,i.p,'agency')].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
-    shown.sort((a,b) => sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : b.priority-a.priority || age(b.lastView)-age(a.lastView));
+    shown.sort((a,b) => sort === 'idle' ? age(b.m.last_my_edit_at || b.m.created_at)-age(a.m.last_my_edit_at || a.m.created_at) : sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : b.priority-a.priority || age(b.lastView)-age(a.lastView));
     const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['pending','Pendentes de edição',pending.length,'Campos e dados para revisão'],
       ['stale','Sem consulta há ' + daysLimit() + '+ dias',stale.length,'Por esta conta'],['recent','Atualizadas nos últimos 7 dias',recent.length,'Por qualquer usuário']];
     return head('PORTAL SECAP','Acompanhamento','Suas obras, consultas, pendências e atividades recentes.') +
       '<div class="wm-shell"><section class="wm-kpis" aria-label="Indicadores">' + kpis.map(k => '<button type="button" class="wm-kpi" onclick="monitorFilter(\'' + k[0] + '\')"><small>' + k[1] + '</small><strong>' + k[2] + '</strong><span>' + k[3] + '</span></button>').join('') +
       '</section><section class="wm-summary"><div><h2>Obras com pendências</h2><p>' + pending.length + ' obra(s) com campos ou dados que precisam de revisão.</p></div><div class="wm-summary-actions"><button class="btn" onclick="monitorPrint()">Imprimir</button><button class="btn" onclick="monitorCopy()">Copiar</button><button class="btn primary" onclick="monitorFilter(\'pending\')">Ver pendências</button></div></section>' +
       '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['all','Todas'],['pending','Pendentes'],['stale','Sem consulta recente'],['recent','Atualizadas recentemente']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
-      '</div><label>Prazo sem consulta <input type="number" min="1" max="365" value="' + daysLimit() + '" onchange="monitorDays(this.value)"> dias</label><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="priority"' + (sort==='priority'?' selected':'') + '>Prioridade</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
+      '</div><label>Prazo sem consulta <input type="number" min="1" max="365" value="' + daysLimit() + '" onchange="monitorDays(this.value)"> dias</label><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="idle"' + (sort==='idle'?' selected':'') + '>Mais dias sem minha edição</option><option value="priority"' + (sort==='priority'?' selected':'') + '>Prioridade</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
       '<section class="wm-list"><h2>' + (filter === 'pending' ? 'Obras pendentes' : 'Monitoramento das obras') + ' <small>' + shown.length + '</small></h2>' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</section>' +
       '<section class="wm-recent"><div><h2>Atividades recentes</h2><p>Alterações e observações nas obras vinculadas</p></div>' + (events.length ? '<ul class="wm-activity">' + events.slice(0,activityLimit).map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
       (activityLimit < 200 && events.length >= activityLimit ? '<button class="btn" onclick="monitorMore()">Ver mais atividades</button>' : '') + '</section></div>' +
