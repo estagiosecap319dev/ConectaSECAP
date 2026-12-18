@@ -56,7 +56,7 @@
       daysLate: late && dl < 0 ? -dl : 0,
       attention: status === 'Ponto de Atenção' && !finished && !cancelled,
       noOwner: !owner && !finished && !cancelled,
-      stale: !!r.atualizado_em && daysLeft(r.atualizado_em) < -30 && !finished && !cancelled,
+      stale: idleDays !== null && idleDays > 30 && !finished && !cancelled,
       budget: numberOrNull(val(r, p, 'budget')),
       progress: physicalProgress(val(r, p, 'progress')),
       agency: String(val(r, p, 'agency') || '').trim(),

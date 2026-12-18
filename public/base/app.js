@@ -4045,6 +4045,12 @@ function editRecord(pid, rid = '') {
     return;
   }
 
+  if (window.sb && typeof window.sb.rpc === 'function') {
+    window.sb.rpc('secap_mark_work_view', { p_record_id: String(rid) }).then(({ error }) => {
+      if (error) console.warn('Não foi possível registrar a visualização da obra:', error);
+    });
+  }
+
   // Remove qualquer painel de detalhes anterior se existir
   const existingView = document.getElementById('fullscreenDetailView');
   if (existingView) existingView.remove();

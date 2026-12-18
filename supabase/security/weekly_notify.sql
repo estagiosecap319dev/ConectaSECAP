@@ -11,6 +11,32 @@
 -- Reaplicável. Não altera obras.
 begin;
 
+-- Aberturas efetivas da obra pela própria conta, sem alterar as datas da obra.
+create table if not exists public.secap_work_views (
+  user_id uuid not null,
+  record_id text not null,
+  viewed_at timestamptz not null default clock_timestamp()
+);
+create index if not exists secap_work_views_week_idx
+  on public.secap_work_views(user_id, record_id, viewed_at desc);
+alter table public.secap_work_views enable row level security;
+revoke all on public.secap_work_views from anon, authenticated;
+
+create or replace function public.secap_mark_work_view(p_record_id text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_user uuid := auth.uid();
+begin
+  if v_user is null or not exists (
+    select 1 from public.obras o
+    where o.id = p_record_id and secap_private.user_has_work(v_user, o)
+  ) then
+    raise exception 'Obra indisponível para esta conta.' using errcode = '42501';
+  end if;
+  insert into public.secap_work_views(user_id, record_id) values (v_user, p_record_id);
+end $$;
+revoke all on function public.secap_mark_work_view(text) from public, anon;
+grant execute on function public.secap_mark_work_view(text) to authenticated;
+
 create table if not exists public.secap_weekly_notifications (
   id uuid primary key default gen_random_uuid(),
   week_start date not null,
@@ -78,7 +104,12 @@ begin
           where secap_private.user_has_work(p.id, o)
             and not exists (
               select 1 from public.secap_audit_events e
-              where e.record_id = o.id and e.at >= t0 and e.at < t1)
+              where e.record_id = o.id and e.actor = p.id
+                and e.at >= t0 and e.at < t1)
+            and not exists (
+              select 1 from public.secap_work_views v
+              where v.record_id = o.id and v.user_id = p.id
+                and v.viewed_at >= t0 and v.viewed_at < t1)
         ) obras
         left join public.secap_weekly_notifications n on n.week_start = monday and n.user_id = p.id
         where p.role = 'usuario' and coalesce(p.email, '') <> ''
