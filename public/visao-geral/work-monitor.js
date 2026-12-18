@@ -1,0 +1,179 @@
+/* Central individual de acompanhamento. Dados de consulta e atividade vêm do Supabase. */
+(function () {
+  'use strict';
+  let snapshot = null, loading = false, error = '', filter = 'all', sort = 'priority';
+  let search = '', selected = '', activityLimit = 40, generation = 0;
+  const DAY = 86400000;
+  const key = () => String(window.SECAP_ACTOR_ID || session || '');
+  const age = value => value ? Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / DAY)) : Infinity;
+  const when = value => value ? new Date(value).toLocaleString('pt-BR', {dateStyle:'short',timeStyle:'short'}) : 'Nunca consultada';
+  const safe = value => esc(String(value ?? ''));
+  const monitorKey = (p, r) => String(p.id) + '|' + String(r.id);
+  const daysKey = () => 'secap-monitor-days:' + key();
+  function daysLimit() {
+    const n = Number(localStorage.getItem(daysKey()));
+    return Number.isInteger(n) && n >= 1 && n <= 365 ? n : 15;
+  }
+  function load() {
+    if (loading || !window.sb || !key()) return;
+    loading = true; error = '';
+    const token = key(), request = ++generation;
+    window.sb.rpc('secap_my_work_monitor', {p_activity_limit:activityLimit}).then(({data, error: problem}) => {
+      if (request !== generation || token !== key()) return;
+      loading = false;
+      if (problem) { error = problem.message; snapshot = null; }
+      else snapshot = {key:token, data:data || {works:[],activities:[],comments:[]}};
+      if (tab === 'dashboard') render();
+    }).catch(problem => {
+      if (request !== generation) return;
+      loading = false; error = problem.message; snapshot = null;
+      if (tab === 'dashboard') render();
+    });
+  }
+  function items() {
+    if (!snapshot || snapshot.key !== key()) return [];
+    const metadata = new Map((snapshot.data.works || []).map(w => [String(w.project_id) + '|' + String(w.id), w]));
+    const issues = new Map();
+    if (typeof overviewReview === 'function') {
+      overviewReview(visible()).issues.forEach(issue => {
+        const k = monitorKey(issue.p, issue.r);
+        if (!issues.has(k)) issues.set(k, []);
+        issues.get(k).push(issue.reason);
+      });
+    }
+    return visible().flatMap(p => (p.records || []).map(r => {
+      const m = metadata.get(monitorKey(p,r));
+      if (!m || String(m.project_id) !== String(p.id)) return null;
+      const required = (p.fields || []).filter(f => f.required && !String(r[f.id] ?? '').trim())
+        .map(f => 'Preencher ' + f.name);
+      const pending = [...new Set(required.concat(issues.get(monitorKey(p,r)) || []))];
+      const lastView = m.last_viewed_at || null;
+      const recent = age(m.last_edit_at) <= 7;
+      const unviewed = age(lastView) > daysLimit();
+      const changedByOther = !!m.last_other_at && (!lastView || new Date(m.last_other_at) > new Date(lastView));
+      return {p,r,m,pending,lastView,recent,unviewed,changedByOther,
+        priority:pending.length * 4 + (changedByOther ? 3 : 0) + (unviewed ? 2 : 0)};
+    }).filter(Boolean));
+  }
+  function activity() {
+    const d = snapshot?.data || {};
+    return (d.activities || []).concat(d.comments || []).sort((a,b) => new Date(b.at)-new Date(a.at));
+  }
+  function status(i) {
+    if (i.pending.length) return '<span class="wm-tag danger">Pendente de edição</span>';
+    return '<span class="wm-tag success">Sem pendência de edição</span>';
+  }
+  function consultation(i) {
+    const n = age(i.lastView);
+    return n <= 7 ? '<span class="wm-tag success">Consulta recente</span>' :
+      n <= 15 ? '<span class="wm-tag warning">Atenção · ' + n + ' dias</span>' :
+      '<span class="wm-tag danger">Precisa revisar' + (Number.isFinite(n) ? ' · ' + n + ' dias' : '') + '</span>';
+  }
+  function row(i) {
+    const stage = typeof workSituation === 'function' ? workSituation(i.r,i.p) : String(val(i.r,i.p,'status') || 'Não informada');
+    return '<article class="wm-work"><div><small>' + safe(i.p.name) + '</small><h3>' + safe(recordTitle(i.r,i.p)) +
+      '</h3><p>' + safe(val(i.r,i.p,'agency') || i.r.orgao || 'Órgão não informado') + ' · ' + safe(stage) +
+      '</p><div class="wm-tags">' + status(i) + consultation(i) + (i.changedByOther ? '<span class="wm-tag warning">Alterada por outra pessoa</span>' : '') +
+      '</div></div><div class="wm-dates"><span>Última consulta <b>' + safe(when(i.lastView)) +
+      '</b></span><span>Última atualização <b>' + safe(when(i.m.updated_at)) +
+      '</b></span><span>Pendências <b>' + i.pending.length + '</b></span></div><button class="btn primary" type="button" onclick="monitorOpen(' +
+      JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></article>';
+  }
+  function detail(i) {
+    const events = activity().filter(e => String(e.record_id) === String(i.r.id)).slice(0,8);
+    return '<div class="wm-shade" onclick="monitorClose()"></div><aside class="wm-detail" role="dialog" aria-modal="true" aria-label="Acompanhamento da obra"><button class="iconbtn wm-close" onclick="monitorClose()" aria-label="Fechar">' + icon('close') +
+      '</button><small>' + safe(i.p.name) + '</small><h2>' + safe(recordTitle(i.r,i.p)) + '</h2><p>' + safe(val(i.r,i.p,'agency') || i.r.orgao || 'Órgão não informado') +
+      '</p><div class="wm-tags">' + status(i) + consultation(i) + '</div><dl><dt>Situação atual</dt><dd>' + safe(typeof workSituation === 'function' ? workSituation(i.r,i.p) : val(i.r,i.p,'status')) +
+      '</dd><dt>Última consulta</dt><dd>' + safe(when(i.lastView)) + '</dd><dt>Última atualização</dt><dd>' + safe(when(i.m.updated_at)) +
+      '</dd></dl><h3>Pendências</h3>' + (i.pending.length ? '<ul>' + i.pending.map(p => '<li>' + safe(p) + '</li>').join('') + '</ul>' : '<p>Nenhuma pendência identificada.</p>') +
+      '<h3>Histórico de atividades</h3>' + (events.length ? '<ul class="wm-activity">' + events.map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
+      '<button class="btn primary" onclick="monitorGoToWork()">Abrir obra no sistema</button></aside>';
+  }
+  function eventRow(e) {
+    const type = e.action || 'Obra atualizada';
+    return '<li><strong>' + safe(type) + '</strong><span>' + safe(e.record_name || '') +
+      '</span><small>' + safe(when(e.at)) + ' · ' + safe(e.who || 'Usuário') +
+      (e.field_name ? ' · ' + safe(e.field_name) : '') + '</small></li>';
+  }
+  window.monitorOpen = function (id) {
+    selected = String(id);
+    const i = items().find(x => String(x.r.id) === selected);
+    if (!i) return;
+    window.sb.rpc('secap_mark_work_view', {p_record_id:selected}).then(({error:problem}) => {
+      if (problem) { notify('Não foi possível registrar a consulta.'); return; }
+      i.m.last_viewed_at = new Date().toISOString();
+      render();
+    });
+  };
+  window.monitorClose = function () { selected = ''; render(); };
+  window.monitorGoToWork = function () {
+    const i = items().find(x => String(x.r.id) === selected);
+    if (i) { selected = ''; editRecord(i.p.id,i.r.id); }
+  };
+  window.monitorFilter = function (value) { filter = value; selected = ''; render(); };
+  window.monitorSort = function (value) { sort = value; render(); };
+  window.monitorSearch = function (value) { search = value; render(); document.querySelector('.wm-search')?.focus(); };
+  window.monitorDays = function (value) {
+    const n = Math.min(365,Math.max(1,Number(value) || 15));
+    localStorage.setItem(daysKey(),String(n)); render();
+  };
+  window.monitorMore = function () { activityLimit = Math.min(200,activityLimit + 40); snapshot = null; load(); render(); };
+  function reportItems() {
+    return items().filter(i => i.priority > 0).sort((a,b) => b.priority-a.priority);
+  }
+  function reasons(i) {
+    return i.pending.concat(i.unviewed ? ['Sem consulta há ' + (Number.isFinite(age(i.lastView)) ? age(i.lastView) + ' dias' : 'tempo não registrado')] : [],
+      i.changedByOther ? ['Alterada por outra pessoa desde a última consulta'] : []);
+  }
+  window.monitorCopy = async function () {
+    const list = reportItems();
+    const lines = ['Obras que precisam de revisão', new Date().toLocaleDateString('pt-BR'),
+      'Total: ' + list.length, ''].concat(list.map(i => '• ' + recordTitle(i.r,i.p) + ' — ' + i.p.name +
+        '\n  ' + reasons(i).join('; ')));
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      notify('Resumo copiado.');
+    } catch (e) {
+      const box = document.createElement('textarea');
+      box.value = lines.join('\n'); document.body.appendChild(box); box.select();
+      const copied = document.execCommand('copy'); box.remove();
+      notify(copied ? 'Resumo copiado.' : 'Não foi possível copiar o resumo.');
+    }
+  };
+  window.monitorPrint = function () {
+    const list = reportItems(), page = window.open('', '_blank');
+    if (!page) { notify('Permita a abertura da janela de impressão.'); return; }
+    const rows = list.map((i,n) => '<tr><td>' + (n+1) + '</td><td>' + safe(recordTitle(i.r,i.p)) +
+      '</td><td>' + safe(i.p.name) + '</td><td>' + safe(when(i.lastView)) +
+      '</td><td>' + safe(when(i.m.updated_at)) + '</td><td>' + safe(reasons(i).join('; ')) + '</td></tr>').join('');
+    page.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Obras que precisam de revisão</title><style>body{font:12px Arial;color:#003856;margin:24px}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccdce4;padding:8px;text-align:left;vertical-align:top}th{background:#edf4f7}tr{page-break-inside:avoid}@page{size:landscape;margin:12mm}</style></head><body><h1>Obras que precisam de revisão</h1><p>' +
+      list.length + ' obra(s) · ' + safe(new Date().toLocaleString('pt-BR')) + '</p><table><thead><tr><th>#</th><th>Obra</th><th>Projeto</th><th>Última consulta</th><th>Última atualização</th><th>Motivos</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>');
+    page.document.close(); page.focus(); setTimeout(() => page.print(),300);
+  };
+  window.dashboard = function () {
+    if (!snapshot || snapshot.key !== key()) {
+      if (!loading && !error) setTimeout(load,0);
+      return head('PORTAL SECAP','Acompanhamento','Monitoramento das obras vinculadas à sua conta.') +
+        '<section class="wm-shell panel"><p role="status">' + (error ? 'Não foi possível carregar o acompanhamento: ' + safe(error) : 'Carregando acompanhamento…') +
+        '</p>' + (error ? '<button class="btn" onclick="monitorRetry()">Tentar novamente</button>' : '') + '</section>';
+    }
+    const all = items(), events = activity(), stale = all.filter(i => i.unviewed);
+    const pending = all.filter(i => i.pending.length), recent = all.filter(i => i.recent);
+    const priority = all.filter(i => i.priority > 0);
+    let shown = all.filter(i => filter === 'pending' ? i.pending.length : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : filter === 'priority' ? i.priority > 0 : true)
+      .filter(i => !search || [recordTitle(i.r,i.p),i.p.name,val(i.r,i.p,'agency')].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+    shown.sort((a,b) => sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : b.priority-a.priority || age(b.lastView)-age(a.lastView));
+    const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['pending','Pendentes de edição',pending.length,'Campos e dados para revisão'],
+      ['stale','Sem consulta há ' + daysLimit() + '+ dias',stale.length,'Por esta conta'],['recent','Atualizadas nos últimos 7 dias',recent.length,'Por qualquer usuário']];
+    return head('PORTAL SECAP','Acompanhamento','Suas obras, consultas, pendências e atividades recentes.') +
+      '<div class="wm-shell"><section class="wm-kpis" aria-label="Indicadores">' + kpis.map(k => '<button type="button" class="wm-kpi" onclick="monitorFilter(\'' + k[0] + '\')"><small>' + k[1] + '</small><strong>' + k[2] + '</strong><span>' + k[3] + '</span></button>').join('') +
+      '</section><section class="wm-summary"><div><h2>Você tem obras que precisam de revisão</h2><p>' + priority.length + ' obra(s) com pendências, sem consulta recente ou alteradas por outra pessoa desde sua última consulta.</p></div><div class="wm-summary-actions"><button class="btn" onclick="monitorPrint()">Imprimir</button><button class="btn" onclick="monitorCopy()">Copiar</button><button class="btn primary" onclick="monitorFilter(\'priority\')">Ver obras prioritárias</button></div></section>' +
+      '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['all','Todas'],['pending','Pendentes'],['stale','Sem consulta recente'],['recent','Atualizadas recentemente']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
+      '</div><label>Prazo sem consulta <input type="number" min="1" max="365" value="' + daysLimit() + '" onchange="monitorDays(this.value)"> dias</label><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="priority"' + (sort==='priority'?' selected':'') + '>Prioridade</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
+      '<section class="wm-list"><h2>Monitoramento das obras <small>' + shown.length + '</small></h2>' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</section>' +
+      '<section class="wm-recent"><div><h2>Atividades recentes</h2><p>Alterações e observações nas obras vinculadas</p></div>' + (events.length ? '<ul class="wm-activity">' + events.slice(0,activityLimit).map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
+      (activityLimit < 200 && events.length >= activityLimit ? '<button class="btn" onclick="monitorMore()">Ver mais atividades</button>' : '') + '</section></div>' +
+      (selected ? (all.find(i => String(i.r.id) === selected) ? detail(all.find(i => String(i.r.id) === selected)) : '') : '');
+  };
+  window.monitorRetry = function () { error = ''; load(); render(); };
+})();

@@ -23,6 +23,7 @@ const APP_SCRIPTS = [
   'visao-geral/executive-overview.js',
   'visao-geral/overview-review.js',
   'visao-geral/dashboard-v2.js',
+  'visao-geral/work-monitor.js',
   'obras/records-cards.js',
   'componentes/search-suggest.js',
   'obras/field-rename.js',
