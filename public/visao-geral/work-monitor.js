@@ -61,7 +61,7 @@
     return (d.activities || []).concat(d.comments || []).sort((a,b) => new Date(b.at)-new Date(a.at));
   }
   function status(i) {
-    if (i.editChecked) return '<span class="wm-tag success">Edição marcada</span>';
+    if (i.editChecked) return '<span class="wm-tag success">Check registrado</span>';
     if (i.pending.length) return '<span class="wm-tag danger">Pendente de edição</span>';
     return '<span class="wm-tag success">Sem pendência de edição</span>';
   }
@@ -81,8 +81,7 @@
       (Number.isFinite(daysWithoutEdit) ? daysWithoutEdit : '—') + '</strong><span>DIAS SEM SUA EDIÇÃO</span></div><div class="wm-work-main"><small>' + safe(i.p.name) +
       '</small><h3>' + safe(recordTitle(i.r,i.p)) + '</h3><p>Situação: <strong>' + safe(stage) +
       '</strong></p><div class="wm-work-meta"><span>' + safe(editNote) + '</span>' + (i.pending.length ? '<span>' + i.pending.length + (i.pending.length === 1 ? ' pendência' : ' pendências') + '</span>' : '') +
-      '</div></div><div class="wm-work-actions"><label class="wm-edit-check"><input type="checkbox" ' + (i.editChecked ? 'checked ' : '') +
-      'aria-label="Marcar edição de ' + safe(recordTitle(i.r,i.p)) + '" onchange="monitorSetEditCheck(' + JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ',this.checked)"><span>Edição marcada</span></label><button class="btn primary" type="button" onclick="monitorOpen(' +
+      '</div></div><div class="wm-work-actions"><button type="button" class="wm-edit-check' + (i.editChecked ? ' is-checked' : '') + '" onclick="monitorCheckDialog(' + JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">' + icon('check') + (i.editChecked ? 'Check registrado' : 'Marcar check') + '</button><button class="btn primary" type="button" onclick="monitorOpen(' +
       JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></div></article>';
   }
   function detail(i) {
@@ -113,6 +112,16 @@
     }).catch(() => notify('Não foi possível registrar a consulta.'));
   };
   window.monitorClose = function () { selected = ''; render(); };
+  window.monitorCheckDialog = function (id) {
+    const i = items().find(x => String(x.r.id) === String(id));
+    if (!i) return;
+    const checked = i.editChecked;
+    modal(checked ? 'Check registrado' : 'Marcar check da obra',
+      '<p><strong>' + safe(recordTitle(i.r,i.p)) + '</strong></p>' +
+      (checked ? '<p>Check registrado em ' + safe(when(i.m.edit_checked_at)) + '.</p><p><strong>Justificativa:</strong> ' + safe(i.m.edit_check_reason || 'Não informada') + '</p><p>Você pode remover o check para devolver a obra às pendências.</p>' :
+      '<p>Confirme que acompanhou a edição desta obra. Ela sairá de Obras pendentes na sua visualização.</p><div class="field"><label for="monitorCheckReason">Justificativa (opcional)</label><textarea id="monitorCheckReason" rows="4" maxlength="1000" placeholder="Por que você está marcando este check?"></textarea></div>'),
+      '<button class="btn" type="button" onclick="closeModal()">Cancelar</button><button class="btn primary" type="button" onclick="monitorSetEditCheck(' + JSON.stringify(String(id)).replace(/"/g,'&quot;') + ',' + !checked + ')">' + (checked ? 'Remover check' : 'Confirmar check') + '</button>');
+  };
   window.monitorSetEditCheck = async function (id, checked) {
     id = String(id);
     if (checking.has(id)) return;
@@ -120,12 +129,15 @@
     if (!i) return;
     checking.add(id);
     try {
-      const {data, error:problem} = await window.sb.rpc('secap_set_work_edit_check', {p_record_id:id, p_checked:checked});
+      const reason = checked ? String(document.getElementById('monitorCheckReason')?.value || '').trim() : '';
+      const {data, error:problem} = await window.sb.rpc('secap_set_work_check', {p_record_id:id, p_checked:checked, p_justification:reason});
       if (problem) throw problem;
       i.m.edit_checked_at = checked ? data || new Date().toISOString() : null;
-      notify(checked ? 'Edição marcada. A obra saiu das pendências.' : 'Marcação de edição removida.');
+      i.m.edit_check_reason = checked ? reason : null;
+      closeModal();
+      notify(checked ? 'Check registrado. A obra saiu das pendências.' : 'Check removido.');
     } catch (problem) {
-      notify('Não foi possível salvar a marcação da edição.', 'error');
+      notify('Não foi possível salvar o check.', 'error');
     } finally {
       checking.delete(id);
       render();
