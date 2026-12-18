@@ -6,7 +6,6 @@ const APP_SCRIPTS = [
   'projetos/bairros-options.js',
   'bi/bi-presentation.js',
   'base/app.js',
-  'componentes/chat.js',
   'componentes/first-use-tutorial.js',
   'base/upgrade.js',
   'projetos/templates.js',
@@ -1341,7 +1340,6 @@ async function boot() {
     }
     loadingStep('Preparando painéis e indicadores…', 82);
     await loadScripts(APP_SCRIPTS);
-    if (window.SECAP_AUTH) window.SECAPChat?.init();
     if (window.SECAPLoading) window.SECAPLoading.finish();
   } catch (error) {
     if (window.SECAPLoading) window.SECAPLoading.hide();

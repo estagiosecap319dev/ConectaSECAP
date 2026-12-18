@@ -384,7 +384,6 @@ const navs = [
   ['solicitacoes', 'Solicitações', 'link'],
   ['okrs', 'Gestão de OKRs', 'link'],
   ['profile', 'Meu perfil', 'user'],
-  ['chat', 'Chat', 'chat'],
   ['notes', 'Minhas anotações', 'note'],
   ['history', 'Auditoria', 'history'],
   ['admin', 'Administração', 'shield'],
@@ -436,7 +435,6 @@ function go(t, id = '') {
   filterProject = '';
   customProjectFilters = t === 'projects' && id ? loadUserProjectFilters(id) : [];
   render();
-  if (t === 'chat') queueMicrotask(() => window.SECAPChat?.onEnter());
   window.scrollTo(0, 0);
 }
 
@@ -641,12 +639,8 @@ function render() {
     return;
   }
   const u = me(),
-    chatUnread = Number(window.SECAPChat?.getUnreadCount?.() || 0),
-    chatOpen = tab === 'chat',
-    notificationAction = chatUnread || chatOpen ? "go('chat')" : "go('calendar')",
-    notificationLabel = chatUnread ? `${chatUnread} ${chatUnread === 1 ? 'mensagem nova' : 'mensagens novas'}. Abrir chat` : chatOpen ? 'Abrir o chat' : 'Ver próximos prazos',
     allowed = (n) =>
-      ['profile', 'chat', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
+      ['profile', 'notes', 'solicitacoes', 'okrs'].includes(n) ||
       (['admin', 'history', 'weekly'].includes(n)
         ? isSysAdmin()
         : n === 'bi'
@@ -654,7 +648,7 @@ function render() {
           : n === 'terms'
             ? canSeeTerms()
           : u.role === 'Administrador' || u.tabs.includes(n));
-  if (!allowed(tab)) tab = 'profile';
+  if (tab === 'chat' || !allowed(tab)) tab = 'profile';
   $('#app').innerHTML =
     `<div class="stripe"></div><div class="shell"><aside class="sidebar" id="sidebar"><div class="brand"><img class="brand-logo" src="assets/img/marca-goiania-horizontal.svg" alt="Prefeitura de Goiânia"></div><div class="navlabel">GESTÃO E ACOMPANHAMENTO</div>${navs
       .filter((n) => managementNavs.includes(n[0]))
@@ -676,9 +670,9 @@ function render() {
       navs.find((n) => n[0] === tab)?.[1]
     )}</b>${
       projectId ? '<span> / </span><b>Detalhes do projeto</b>' : ''
-    }</div><div class="headright"><span class="version">SECAP · Gestão integrada</span>${themeToggleMarkup()}<button class="iconbtn chat-notification-bell" data-chat-notification aria-label="${esc(notificationLabel)}" title="${esc(chatUnread ? 'Novas mensagens no chat' : 'Ver próximos prazos')}" onclick="${notificationAction}">${icon(
+    }</div><div class="headright"><span class="version">SECAP · Gestão integrada</span>${themeToggleMarkup()}<button class="iconbtn" aria-label="Ver próximos prazos" title="Ver próximos prazos" onclick="go('calendar')">${icon(
       'bell'
-    )}${window.SECAPChat?.badgeMarkup?.() || ''}</button><div class="user signed-in-profile"><button class="header-avatar-button" type="button" onclick="openAvatarModal()" aria-label="Personalizar avatar de ${esc(u.name)}">${avatarMarkup(u, 'header-profile-avatar')}</button><button class="header-profile-details" type="button" onclick="go('profile')" aria-label="Abrir meu perfil"><b>${esc(u.name)}</b><small>${esc(u.role)} ${icon('down')}</small></button></div></div></header><div class="content">${page()}<footer class="pagefooter"><span>© 2026 Prefeitura de Goiânia · SECAP</span><span>Dados salvos no servidor</span></footer></div></main></div>`;
+    )}</button><div class="user signed-in-profile"><button class="header-avatar-button" type="button" onclick="openAvatarModal()" aria-label="Personalizar avatar de ${esc(u.name)}">${avatarMarkup(u, 'header-profile-avatar')}</button><button class="header-profile-details" type="button" onclick="go('profile')" aria-label="Abrir meu perfil"><b>${esc(u.name)}</b><small>${esc(u.role)} ${icon('down')}</small></button></div></div></header><div class="content">${page()}<footer class="pagefooter"><span>© 2026 Prefeitura de Goiânia · SECAP</span><span>Dados salvos no servidor</span></footer></div></main></div>`;
   if (tab === 'admin' && isSysAdmin()) loadAccountRequests();
 }
 
@@ -732,7 +726,7 @@ function nav([id, n, i]) {
   }
   return `<button class="nav ${tab === id ? 'active' : ''}" data-tutorial-target="${id}" onclick="${
     id === 'solicitacoes' ? 'openSolicitacoes()' : id === 'okrs' ? 'openOKRs()' : `go('${id}')`
-  }">${icon(i)}<span>${n}</span>${id === 'chat' ? window.SECAPChat?.badgeMarkup?.() || '' : ''}${
+  }">${icon(i)}<span>${n}</span>${
     id === 'admin' && accessPending() ? `<em>${accessPending()}</em>` : ''
   }</button>`;
 }
@@ -3480,20 +3474,10 @@ function page() {
     notes,
     history,
     profile,
-    chat: () => window.SECAPChat?.render() || '<p>Carregando chat…</p>',
     admin,
   }[tab]();
 }
 
-// Contexto somente de leitura usado pelo chat para montar as sugestões de obras visíveis ao usuário.
-window.SECAP_CHAT_WORKS = () => visible().flatMap((project) =>
-  (project.records || []).map((record) => ({
-    id: String(record.id || ''),
-    project_id: String(project.id || ''),
-    name: String(record.nome || record.name || 'Obra sem nome'),
-    project_name: String(project.name || 'Projeto'),
-  })).filter((work) => work.id && work.project_id)
-);
 
 function empty(t, p) {
   return `<div class="empty">${icon('folder')}<h3>${t}</h3><p>${p}</p></div>`;
