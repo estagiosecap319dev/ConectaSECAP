@@ -375,9 +375,9 @@ function notify(s, type = '') {
 }
 
 const navs = [
-  ['dashboard', 'Visão geral', 'dashboard'],
   ['projects', 'Projetos', 'folder'],
-  ['kanban', 'Acompanhamento', 'kanban'],
+  ['dashboard', 'Acompanhamento', 'dashboard'],
+  ['kanban', 'Kanban', 'kanban'],
   ['bi', 'BI/Painéis', 'chart'],
   ['calendar', 'Calendário', 'calendar'],
   ['terms', 'Termos de compromisso', 'file'],
