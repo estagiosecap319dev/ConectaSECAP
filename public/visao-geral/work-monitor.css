@@ -93,6 +93,13 @@
 .wm-edit-check svg { width:15px; height:15px; }
 .wm-edit-check.is-checked { border-color:#268c48; background:#e9f7ed; color:#114e23; }
 .wm-edit-check:focus-visible { outline:3px solid #fff20c; outline-offset:2px; }
+.wm-edit-check { transition:transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
+.wm-edit-check:hover { transform:translateY(-2px); box-shadow:0 5px 12px rgba(0,56,86,.14); background:#e5f3fa; }
+.wm-edit-check:active { transform:scale(.96); }
+.wm-edit-check.is-checked svg { animation:wm-check-pop .35s ease-out; }
+.dialogfoot .is-saving { opacity:.7; cursor:wait; }
+@keyframes wm-check-pop { 0% { transform:scale(.55) rotate(-12deg); } 65% { transform:scale(1.18) rotate(4deg); } 100% { transform:scale(1) rotate(0); } }
+@media (prefers-reduced-motion:reduce) { .wm-edit-check { transition:none; } .wm-edit-check.is-checked svg { animation:none; } }
 .wm-list .wm-work-critical { border-left-color:#c93636; background:#fff8f8; }
 .wm-list .wm-work-attention { border-left-color:#b36b00; background:#fffdf8; }
 .wm-list .wm-work-unknown { border-left-color:#7a8987; }

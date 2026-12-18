@@ -96,9 +96,10 @@
   }
   function eventRow(e) {
     const type = e.action || 'Obra atualizada';
+    const reason = e.after_value?.justification;
     return '<li><strong>' + safe(type) + '</strong><span>' + safe(e.record_name || '') +
       '</span><small>' + safe(when(e.at)) + ' · ' + safe(e.who || 'Usuário') +
-      (e.field_name ? ' · ' + safe(e.field_name) : '') + '</small></li>';
+      (e.field_name ? ' · ' + safe(e.field_name) : '') + '</small>' + (reason ? '<small>Justificativa: ' + safe(reason) + '</small>' : '') + '</li>';
   }
   window.monitorOpen = function (id) {
     selected = String(id);
@@ -128,18 +129,26 @@
     const i = items().find(x => String(x.r.id) === id);
     if (!i) return;
     checking.add(id);
+    const actionButton = document.activeElement;
+    actionButton?.classList.add('is-saving');
+    if (actionButton?.tagName === 'BUTTON') actionButton.disabled = true;
     try {
       const reason = checked ? String(document.getElementById('monitorCheckReason')?.value || '').trim() : '';
       const {data, error:problem} = await window.sb.rpc('secap_set_work_check', {p_record_id:id, p_checked:checked, p_justification:reason});
       if (problem) throw problem;
       i.m.edit_checked_at = checked ? data || new Date().toISOString() : null;
       i.m.edit_check_reason = checked ? reason : null;
+      snapshot.data.activities.unshift({record_id:id, record_name:recordTitle(i.r,i.p), at:new Date().toISOString(),
+        who:me()?.name || 'Usuário', action:checked ? 'Marcou check de acompanhamento' : 'Removeu check de acompanhamento',
+        field_name:'Check do acompanhamento', after_value:checked ? {justification:reason} : null});
       closeModal();
       notify(checked ? 'Check registrado. A obra saiu das pendências.' : 'Check removido.');
     } catch (problem) {
       notify('Não foi possível salvar o check.', 'error');
     } finally {
       checking.delete(id);
+      actionButton?.classList.remove('is-saving');
+      if (actionButton?.tagName === 'BUTTON') actionButton.disabled = false;
       render();
     }
   };
