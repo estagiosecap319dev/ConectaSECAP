@@ -1,7 +1,7 @@
 /* Central individual de acompanhamento. Dados de consulta e atividade vêm do Supabase. */
 (function () {
   'use strict';
-  let snapshot = null, loading = false, error = '', filter = 'all', sort = 'idle';
+  let snapshot = null, loading = false, error = '', filter = 'overdue', sort = 'idle';
   let search = '', selected = '', activityLimit = 40, generation = 0;
   const checking = new Set();
   let editors = {data:null, loading:false, error:'', at:0};
@@ -12,11 +12,6 @@
   const when = value => value ? new Date(value).toLocaleString('pt-BR', {dateStyle:'short',timeStyle:'short'}) : 'Nunca consultada';
   const safe = value => esc(String(value ?? ''));
   const monitorKey = (p, r) => String(p.id) + '|' + String(r.id);
-  const daysKey = () => 'secap-monitor-days:' + key();
-  function daysLimit() {
-    const n = Number(localStorage.getItem(daysKey()));
-    return Number.isInteger(n) && n >= 1 && n <= 365 ? n : 15;
-  }
   function load() {
     if (loading || !window.sb || !key()) return;
     loading = true; error = '';
@@ -41,7 +36,7 @@
       if (!m || String(m.project_id) !== String(p.id)) return null;
       const lastView = m.last_viewed_at || null;
       const recent = age(m.last_edit_at) <= 7;
-      const unviewed = age(lastView) > daysLimit();
+      const unviewed = age(lastView) > 15;
       const changedByOther = !!m.last_other_at && (!lastView || new Date(m.last_other_at) > new Date(lastView));
       return {p,r,m,editChecked:!!m.edit_checked_at,lastView,recent,unviewed,changedByOther};
     }).filter(Boolean));
@@ -199,10 +194,6 @@
     next?.focus();
     if (next && position !== null && position !== undefined) next.setSelectionRange(position,position);
   };
-  window.monitorDays = function (value) {
-    const n = Math.min(365,Math.max(1,Number(value) || 15));
-    localStorage.setItem(daysKey(),String(n)); render();
-  };
   window.monitorMore = function () { activityLimit = Math.min(200,activityLimit + 40); snapshot = null; load(); render(); };
   function reportItems() {
     return items().sort((a,b) => daysSinceMyEdit(b)-daysSinceMyEdit(a));
@@ -244,12 +235,11 @@
         '</p>' + (error ? '<button class="btn" onclick="monitorRetry()">Tentar novamente</button>' : '') + '</section>';
     }
     const all = items(), events = activity();
-    const incomplete = all.filter(i => fieldProgress(i).percent < 100), stale = all.filter(i => i.unviewed), recent = all.filter(i => i.recent);
-    let shown = all.filter(i => filter === 'incomplete' ? fieldProgress(i).percent < 100 : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : true)
+    const overdue = all.filter(i => daysSinceMyEdit(i) > 10);
+    let shown = all.filter(i => filter === 'overdue' ? daysSinceMyEdit(i) > 10 : true)
       .filter(i => !search || [recordTitle(i.r,i.p),i.p.name,val(i.r,i.p,'agency')].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
     shown.sort((a,b) => sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : daysSinceMyEdit(b)-daysSinceMyEdit(a));
-    const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['incomplete','Informações incompletas',incomplete.length,'Campos ainda sem preenchimento'],
-      ['stale','Sem consulta recente',stale.length,'Prazo definido no filtro'],['recent','Atualizadas nos últimos 7 dias',recent.length,'Por qualquer usuário']];
+    const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['overdue','Mais de 10 dias sem edição',overdue.length,'Desde sua última edição']];
     if (isSysAdmin()) {
       if (editors.key !== key()) editors = {data:null, loading:false, error:'', at:0, key:key()};
       setTimeout(loadEditors, 0);
@@ -257,9 +247,9 @@
     return head('PORTAL SECAP','Acompanhamento','Situação das suas obras e atividades recentes.') +
       '<div class="wm-shell"><section class="wm-kpis" aria-label="Indicadores">' + kpis.map(k => '<button type="button" class="wm-kpi" onclick="monitorFilter(\'' + k[0] + '\')"><small>' + k[1] + '</small><strong>' + k[2] + '</strong><span>' + k[3] + '</span></button>').join('') +
       '</section><section class="wm-summary"><div><h2>Obras em acompanhamento</h2><p>' + all.length + ' obra(s) vinculada(s) à sua conta. Consulte as informações e atividades para acompanhar o andamento.</p></div><div class="wm-summary-actions"><button class="btn" onclick="monitorPrint()">Imprimir</button><button class="btn" onclick="monitorCopy()">Copiar</button><button class="btn primary" onclick="monitorFilter(\'all\')">Ver todas as obras</button></div></section>' +
-      '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['all','Todas'],['incomplete','Informações incompletas'],['stale','Sem consulta recente'],['recent','Atualizadas recentemente']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
-      '</div><label>Prazo sem consulta <input type="number" min="1" max="365" value="' + daysLimit() + '" onchange="monitorDays(this.value)"> dias</label><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="idle"' + (sort==='idle'?' selected':'') + '>Mais dias sem minha edição</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
-      '<section class="wm-list"><h2>' + (filter === 'incomplete' ? 'Obras com informações incompletas' : filter === 'stale' ? 'Obras sem consulta recente' : filter === 'recent' ? 'Obras atualizadas recentemente' : 'Todas as obras') + ' <small>' + shown.length + '</small></h2><div class="wm-card-grid">' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</div></section>' +
+      '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['overdue','Mais de 10 dias sem edição'],['all','Todas']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
+      '</div><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="idle"' + (sort==='idle'?' selected':'') + '>Mais dias sem minha edição</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
+      '<section class="wm-list"><h2>' + (filter === 'overdue' ? 'Obras há mais de 10 dias sem edição' : 'Todas as obras') + ' <small>' + shown.length + '</small></h2><div class="wm-card-grid">' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</div></section>' +
       '<section class="wm-recent"><div><h2>Atividades recentes</h2><p>Alterações e observações nas obras vinculadas</p></div>' + (events.length ? '<ul class="wm-activity">' + events.slice(0,activityLimit).map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
       (activityLimit < 200 && events.length >= activityLimit ? '<button class="btn" onclick="monitorMore()">Ver mais atividades</button>' : '') + '</section>' +
       (isSysAdmin() ? '<section class="wm-editors"><div class="wm-editors-title"><div><h2>Quem alterou recentemente</h2><p>Usuários e obras alteradas nos últimos 30 dias</p></div><button class="textbtn" onclick="go(\'history\')">Ver auditoria</button></div><div id="wmEditors">' + editorsBody() + '</div></section>' : '') + '</div>' +
