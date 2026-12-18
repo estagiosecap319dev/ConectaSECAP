@@ -94,6 +94,8 @@ function boardStages(b = activeBoard()) {
   return list;
 }
 obraStage = function (r, p, b = activeBoard()) {
+  const saved = kanbanPositions(b)[r.id];
+  if (boardStages(b).includes(saved)) return saved;
   const status = obraStatus(r, p);
   return boardStages(b).find((stage) => workStageStatus(stage) === status) || 'Ainda não definido';
 };
@@ -115,7 +117,7 @@ saveWorkflow = function (id) {
   return saveWorkflowBeforeClosedList(id);
 };
 obraCard = function (p, r, b) {
-  const editable = workFieldEditable(p, obraStatusKey(p)),
+  const editable = true,
     names = workCardNames(r, p),
     acompField = workAcompField(p),
     color = p.color || '#003856',
@@ -133,7 +135,7 @@ obraCard = function (p, r, b) {
     : acompField
       ? '<span class="work-owner-missing">Sem responsável de acompanhamento</span>'
       : '<span class="work-owner-missing">+ Definir responsáveis</span>';
-  return `<article class="kanban tcard" data-kanban-key="${esc(kanbanItemKey(p, r))}" style="border-top:4px solid ${color}" draggable="${editable}" ondragstart="kanbanDragStart(event,'${esc(p.id)}|${esc(r.id)}')" ondragend="kanbanDragEnd(this)"><button class="tcard-title" onclick="editRecord('${esc(p.id)}','${esc(r.id)}')"><h3>${esc(r.nome || 'Obra sem nome')}</h3></button><p class="tcard-next">${esc(p.name)}${r.orgao ? ' · ' + esc(r.orgao) : ''}</p>${pct !== null ? `<div class="pr"><div class="progress"><i style="width:${pct}%;background:${color}"></i></div>${pct}%</div>` : ''}<div class="tcard-foot">${late(r) ? `<span class="tcard-chip late">${icon('alert')}Em atraso</span>` : ''}${r.prazo ? `<span class="tcard-chip">${icon('calendar')}${esc(date(r.prazo))}</span>` : ''}</div><button type="button" class="work-owner-list" title="${esc(names.join('; ') || (acompField ? 'Sem Responsável Acompanhamento — edite a obra para definir' : 'Sem responsável — clique para definir'))}" aria-label="Responsáveis por ${esc(r.nome || 'obra')}: ${esc(names.join('; ') || 'não informados')}" ${workFieldEditable(p, acompField ? acompField.id : workOwnerKey(p)) ? '' : 'disabled'} onclick="${acompField ? `editRecord('${esc(p.id)}','${esc(r.id)}')` : `openWorkOwners('${esc(p.id)}','${esc(r.id)}')`}">${owners}</button>${editable ? `<select class="tcard-move" aria-label="Alterar status de ${esc(r.nome || 'obra')}" onchange="moveObra('${esc(p.id)}','${esc(r.id)}',this.value)">${boardStages(b).map((v) => `<option ${v === stage ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>` : ''}</article>`;
+  return `<article class="kanban tcard" data-kanban-key="${esc(kanbanItemKey(p, r))}" style="border-top:4px solid ${color}" draggable="${editable}" ondragstart="kanbanDragStart(event,'${esc(p.id)}|${esc(r.id)}')" ondragend="kanbanDragEnd(this)"><button type="button" class="tcard-title" onclick="editRecord('${esc(p.id)}','${esc(r.id)}')"><h3>${esc(r.nome || 'Obra sem nome')}</h3></button><p class="tcard-next">${esc(p.name)}${r.orgao ? ' · ' + esc(r.orgao) : ''}</p>${pct !== null ? `<div class="pr"><div class="progress"><i style="width:${pct}%;background:${color}"></i></div>${pct}%</div>` : ''}<div class="tcard-foot">${late(r) ? `<span class="tcard-chip late">${icon('alert')}Em atraso</span>` : ''}${r.prazo ? `<span class="tcard-chip">${icon('calendar')}${esc(date(r.prazo))}</span>` : ''}</div><button type="button" class="work-owner-list" title="${esc(names.join('; ') || (acompField ? 'Sem Responsável Acompanhamento — edite a obra para definir' : 'Sem responsável — clique para definir'))}" aria-label="Responsáveis por ${esc(r.nome || 'obra')}: ${esc(names.join('; ') || 'não informados')}" ${workFieldEditable(p, acompField ? acompField.id : workOwnerKey(p)) ? '' : 'disabled'} onclick="${acompField ? `editRecord('${esc(p.id)}','${esc(r.id)}')` : `openWorkOwners('${esc(p.id)}','${esc(r.id)}')`}">${owners}</button><select class="tcard-move" aria-label="Mover ${esc(r.nome || 'obra')} para etapa" onchange="moveObra('${esc(p.id)}','${esc(r.id)}',this.value)">${boardStages(b).map((v) => `<option ${v === stage ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></article>`;
 };
 const workSaving = new Set();
 async function saveWorkUpdate(p, r, next) {
