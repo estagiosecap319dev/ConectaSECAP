@@ -174,11 +174,11 @@ kanban = function () {
       'FLUXO DE TRABALHO',
       'Acompanhamento',
       'Obras que você tem acesso, organizadas por etapa. Cada quadro mantém suas próprias etapas.',
-      (me()?.role === 'Administrador' ? btn('Identificação de cores', 'editStatusColors()', 'edit') : '') +
+      btn('Identificação de cores', 'editStatusColors()', 'edit') +
         (me()?.role === 'Administrador' ? btn('Novo quadro', 'editWorkflow()', 'plus') : '')
     ) +
-    `<div class="kanban-filters">${filters(typeof kanbanResponsibleFilter==='function'?kanbanResponsibleFilter():'')}<button type="button" class="kanban-clear btn" onclick="query='';filterProject='';filterStatus='';if(typeof kanbanResponsibleChoice!=='undefined')kanbanResponsibleChoice='';render()" ${query || filterProject || filterStatus || (typeof kanbanResponsibleChoice !== 'undefined' && kanbanResponsibleChoice) ? '' : 'hidden'}>${icon('close')}Limpar filtros</button></div>` +
-    `${workflowSettings().boards.length>1?'<div class="workflow-switch"><label>Quadro <select aria-label="Selecionar quadro de acompanhamento" onchange="setWorkflow(this.value)">'+workflowSettings().boards.map(q=>'<option value="'+esc(q.id)+'" '+(q.id===b.id?'selected':'')+'>'+esc(q.id==='principal'?'Principal':q.name)+'</option>').join('')+'</select></label></div>':''}<div class="workflow-toolbar"><span>${items.length} ${items.length === 1 ? 'obra encontrada' : 'obras encontradas'} · Arraste para organizar suas etapas ou use a seleção em cada cartão. A organização do quadro é pessoal.</span>${me()?.role === 'Administrador' ? btn('Configurar quadro', `editWorkflow('${b.id}')`, 'edit') : ''}</div><div class="board trello-board calm-board" aria-label="Quadro de acompanhamento">${(typeof boardStages === 'function' ? boardStages(b) : b.stages)
+    filters(typeof kanbanResponsibleFilter==='function'?kanbanResponsibleFilter():'') +
+    `${workflowSettings().boards.length>1?'<div class="workflow-switch"><label>Quadro <select aria-label="Selecionar quadro de acompanhamento" onchange="setWorkflow(this.value)">'+workflowSettings().boards.map(q=>'<option value="'+esc(q.id)+'" '+(q.id===b.id?'selected':'')+'>'+esc(q.id==='principal'?'Principal':q.name)+'</option>').join('')+'</select></label></div>':''}<div class="workflow-toolbar"><span>Arraste as obras para reorganizar a ordem ou mover entre etapas, ou use a seleção no cartão. Mover entre etapas atualiza o status da obra no projeto e na Visão geral. Status que ainda não têm etapa ganham uma coluna automaticamente. ${items.length} ${items.length === 1 ? 'obra' : 'obras'} neste quadro.</span>${me()?.role === 'Administrador' ? btn('Configurar quadro', `editWorkflow('${b.id}')`, 'edit') : ''}</div><div class="board trello-board calm-board">${(typeof boardStages === 'function' ? boardStages(b) : b.stages)
       .map((stage, i) => {
         const color = validHex(b.colors[stage]) ? b.colors[stage] : softDefaults[i % 4],
           col = orderedKanbanItems(items.filter(({ p, r }) => obraStage(r, p, b) === stage), b, stage);
@@ -195,7 +195,7 @@ function moveObra(pid, rid, stage) {
   const b = activeBoard(),
     p = visible().find((p) => p.id === pid),
     r = p?.records.find((r) => r.id === rid);
-  if (!p || !r || !(typeof boardStages === 'function' ? boardStages(b) : b.stages).includes(stage)) return;
+  if (!p || !r || !b.stages.includes(stage)) return;
   if (obraStage(r, p, b) === stage) return;
   const positions = { ...kanbanPositions(b), [r.id]: stage };
   if (!saveKanbanPositions(b, positions))
@@ -362,7 +362,7 @@ function editWorkflow(id = '') {
   const b = workflowSettings().boards.find((q) => q.id === id);
   modal(
     b ? 'Configurar quadro' : 'Novo quadro',
-    `<form id="workflowForm" onsubmit="event.preventDefault();saveWorkflow('${id}')"><div class="field"><label>Nome do quadro</label><input name="name" required maxlength="100" value="${esc(b?.name || '')}"></div><p>As etapas começam com a situação das obras. Cada pessoa pode reorganizar os cartões no próprio quadro sem alterar o registro da obra.</p><div class="field"><label>Etapas · uma por linha</label><textarea name="stages" required rows="6">${esc((b?.stages || PROJECT_STAGES).join('\n'))}</textarea><small>Se uma etapa for retirada, as obras nela voltam a seguir sua situação atual.</small></div>${b ? `<h3>Cores claras das etapas</h3>${b.stages.map((s, i) => `<label class="color-row"><span>${esc(s)}</span><input type="color" name="color_${i}" value="${validHex(b.colors[s]) ? b.colors[s] : softDefaults[i % 4]}"></label>`).join('')}` : ''}<button class="btn primary">Salvar quadro</button></form>`,
+    `<form id="workflowForm" onsubmit="event.preventDefault();saveWorkflow('${id}')"><div class="field"><label>Nome do quadro</label><input name="name" required maxlength="100" value="${esc(b?.name || '')}"></div><p>Todas as obras que o usuário pode acessar aparecem neste quadro. As etapas refletem o status da obra. Mover uma obra atualiza seu registro no projeto e exige permissão para editar o status e ao menos um responsável.</p><div class="field"><label>Etapas · uma por linha</label><textarea name="stages" required rows="6">${esc((b?.stages || PROJECT_STAGES).join('\n'))}</textarea><small>Se uma etapa for retirada, as obras que estavam nela voltam para a primeira etapa.</small></div>${b ? `<h3>Cores claras das etapas</h3>${b.stages.map((s, i) => `<label class="color-row"><span>${esc(s)}</span><input type="color" name="color_${i}" value="${validHex(b.colors[s]) ? b.colors[s] : softDefaults[i % 4]}"></label>`).join('')}` : ''}<button class="btn primary">Salvar quadro</button></form>`,
     (b && b.id !== 'principal'
       ? btn('Excluir quadro', `confirmWorkflowDelete('${id}')`, 'trash')
       : '') + btn('Voltar', 'closeModal()', 'arrow')
