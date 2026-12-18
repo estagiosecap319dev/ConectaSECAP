@@ -8,6 +8,7 @@
   const DAY = 86400000;
   const key = () => String(window.SECAP_ACTOR_ID || session || '');
   const age = value => value ? Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / DAY)) : Infinity;
+  const daysSinceMyEdit = item => item.m.last_my_edit_at ? age(item.m.last_my_edit_at) : 0;
   const when = value => value ? new Date(value).toLocaleString('pt-BR', {dateStyle:'short',timeStyle:'short'}) : 'Nunca consultada';
   const safe = value => esc(String(value ?? ''));
   const monitorKey = (p, r) => String(p.id) + '|' + String(r.id);
@@ -104,7 +105,7 @@
   function row(i) {
     const stage = typeof workSituation === 'function' ? workSituation(i.r,i.p) : String(val(i.r,i.p,'status') || 'Não informada');
     const lastMine = i.m.last_my_edit_at;
-    const daysWithoutEdit = age(lastMine || i.m.created_at);
+    const daysWithoutEdit = daysSinceMyEdit(i);
     const severity = !Number.isFinite(daysWithoutEdit) ? 'unknown' : daysWithoutEdit >= 30 ? 'critical' : daysWithoutEdit >= 7 ? 'attention' : 'recent';
     const editNote = lastMine ? 'Sua última edição: ' + when(lastMine) : 'Nenhuma edição sua registrada';
     const progress = fieldProgress(i);
@@ -112,7 +113,7 @@
     const id = JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;');
     return '<article class="wm-work wm-work-' + severity + '"><div class="wm-card-top"><small>' + safe(val(i.r,i.p,'agency') || i.r.orgao || i.p.name) +
       '</small><span class="wm-card-status">' + safe(stage) + '</span></div><h3>' + safe(recordTitle(i.r,i.p)) +
-      '</h3><div class="wm-card-stale"><strong>' + (Number.isFinite(daysWithoutEdit) ? 'Há ' + daysWithoutEdit + (daysWithoutEdit === 1 ? ' dia' : ' dias') + ' sem sua edição' : 'Sem edição registrada') +
+      '</h3><div class="wm-card-stale"><strong>' + (lastMine ? 'Há ' + daysWithoutEdit + (daysWithoutEdit === 1 ? ' dia' : ' dias') + ' sem sua edição' : '0 dias · sem edição registrada') +
       '</strong><small>' + safe(editNote) + '</small></div><div class="wm-card-progress"><div><span>Progresso físico</span><strong>' + progress.percent +
       '%</strong></div><div class="wm-card-track" role="progressbar" aria-label="Informações preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress.percent + '"><span style="width:' + progress.percent + '%"></span></div><small>' + progress.filled + ' de ' + progress.total + ' informações preenchidas</small></div>' +
       '<div class="wm-card-foot"><span><b>' + safe(owner || 'Sem responsável') + '</b><small>' + safe(i.p.name) + '</small></span>' + status(i) + '</div>' +
@@ -207,11 +208,11 @@
   };
   window.monitorMore = function () { activityLimit = Math.min(200,activityLimit + 40); snapshot = null; load(); render(); };
   function reportItems() {
-    return items().filter(i => !i.editChecked).sort((a,b) => age(b.m.last_my_edit_at || b.m.created_at)-age(a.m.last_my_edit_at || a.m.created_at));
+    return items().filter(i => !i.editChecked).sort((a,b) => daysSinceMyEdit(b)-daysSinceMyEdit(a));
   }
   function reasons(i) {
     return ['Situação: ' + (typeof workSituation === 'function' ? workSituation(i.r,i.p) : val(i.r,i.p,'status') || 'Não informada'),
-      'Dias sem sua edição: ' + (Number.isFinite(age(i.m.last_my_edit_at || i.m.created_at)) ? age(i.m.last_my_edit_at || i.m.created_at) : 'não informado')];
+      'Dias sem sua edição: ' + daysSinceMyEdit(i)];
   }
   window.monitorCopy = async function () {
     const list = reportItems();
@@ -249,7 +250,7 @@
     const unchecked = all.filter(i => !i.editChecked), checked = all.filter(i => i.editChecked), recent = all.filter(i => i.recent);
     let shown = all.filter(i => filter === 'unchecked' ? !i.editChecked : filter === 'checked' ? i.editChecked : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : true)
       .filter(i => !search || [recordTitle(i.r,i.p),i.p.name,val(i.r,i.p,'agency')].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
-    shown.sort((a,b) => sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : age(b.m.last_my_edit_at || b.m.created_at)-age(a.m.last_my_edit_at || a.m.created_at));
+    shown.sort((a,b) => sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : daysSinceMyEdit(b)-daysSinceMyEdit(a));
     const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['unchecked','Sem check',unchecked.length,'Aguardando sua confirmação'],
       ['checked','Com check',checked.length,'Acompanhamento confirmado'],['recent','Atualizadas nos últimos 7 dias',recent.length,'Por qualquer usuário']];
     if (isSysAdmin()) {
