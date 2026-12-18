@@ -71,12 +71,14 @@
   }
   function row(i) {
     const stage = typeof workSituation === 'function' ? workSituation(i.r,i.p) : String(val(i.r,i.p,'status') || 'Não informada');
-    return '<article class="wm-work"><div><small>' + safe(i.p.name) + '</small><h3>' + safe(recordTitle(i.r,i.p)) +
-      '</h3><p>' + safe(val(i.r,i.p,'agency') || i.r.orgao || 'Órgão não informado') + ' · ' + safe(stage) +
-      '</p><div class="wm-tags">' + status(i) + consultation(i) + (i.changedByOther ? '<span class="wm-tag warning">Alterada por outra pessoa</span>' : '') +
-      '</div></div><div class="wm-dates"><span>Última consulta <b>' + safe(when(i.lastView)) +
-      '</b></span><span>Última atualização <b>' + safe(when(i.m.updated_at)) +
-      '</b></span><span>Pendências <b>' + i.pending.length + '</b></span></div><button class="btn primary" type="button" onclick="monitorOpen(' +
+    const daysWithoutEdit = age(i.m.last_edit_at || i.m.updated_at || i.m.created_at);
+    const editLabel = !Number.isFinite(daysWithoutEdit) ? 'Sem edição registrada' :
+      daysWithoutEdit === 0 ? 'Editada hoje' : daysWithoutEdit === 1 ? '1 dia sem edição' : daysWithoutEdit + ' dias sem edição';
+    return '<article class="wm-work"><div class="wm-work-main"><small>' + safe(i.p.name) + '</small><h3>' + safe(recordTitle(i.r,i.p)) +
+      '</h3><p>Situação: <strong>' + safe(stage) +
+      '</strong></p></div><div class="wm-work-signals"><span class="wm-edit-age" title="Tempo desde a última edição da obra">' + safe(editLabel) +
+      '</span>' + (i.pending.length ? '<span class="wm-pending-count">' + i.pending.length + (i.pending.length === 1 ? ' pendência' : ' pendências') + '</span>' : '') +
+      '</div><button class="btn primary" type="button" onclick="monitorOpen(' +
       JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></article>';
   }
   function detail(i) {
