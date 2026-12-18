@@ -44,3 +44,43 @@
 .wm-close { float:right; }
 @media(max-width:900px) { .wm-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .wm-work { grid-template-columns:1fr; gap:12px; } .wm-dates { grid-template-columns:repeat(3,1fr); } }
 @media(max-width:600px) { .wm-shell { gap:14px; } .wm-kpi { padding:14px; } .wm-kpi strong { font-size:25px; } .wm-summary { display:grid; padding:18px; } .wm-controls,.wm-list,.wm-recent { padding:16px; } .wm-controls .wm-search { width:100%; } .wm-dates { grid-template-columns:1fr 1fr; } .wm-detail { padding:18px; } }
+
+/* Painel de acompanhamento: tokens e proporções do sistema visual municipal. */
+.wm-shell {
+  --wm-blue:#003856;
+  --wm-orange:#f36e22;
+  --wm-ink:#2a454a;
+  --wm-line:#d8dede;
+  grid-template-columns:minmax(0, 1.8fr) minmax(290px, 1fr);
+  gap:18px;
+  color:var(--wm-ink);
+}
+.wm-kpis,.wm-summary,.wm-controls { grid-column:1 / -1; }
+.wm-kpi,.wm-summary,.wm-controls,.wm-list,.wm-recent {
+  border-color:var(--wm-line);
+  border-radius:10px;
+  box-shadow:0 2px 8px rgba(0,46,71,.08);
+}
+.wm-kpi { border-top:4px solid var(--wm-blue); padding:18px 20px; }
+.wm-kpi:hover,.wm-kpi:focus-visible { border-color:var(--wm-orange); transform:translateY(-2px); }
+.wm-kpi strong { color:var(--wm-blue); }
+.wm-summary { background:linear-gradient(110deg,#003856,#00527d); color:#fff; border:0; border-left:6px solid var(--wm-orange); }
+.wm-summary p { color:#d9e7eb; }
+.wm-summary .btn { background:#fff; color:var(--wm-blue); }
+.wm-summary .btn.primary { background:var(--wm-orange); color:#fff; }
+.wm-controls { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(220px,1.2fr) minmax(155px,.7fr); gap:12px; }
+.wm-pills { margin:0; }
+.wm-pills button { border-color:var(--wm-line); background:#fff; }
+.wm-pills button:hover { border-color:var(--wm-orange); color:#c84e0b; }
+.wm-controls label { white-space:nowrap; }
+.wm-controls .wm-search { width:100%; min-width:0; max-width:none; min-height:44px; padding:10px 12px 10px 40px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23003856' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 12px center; }
+.wm-controls select { min-height:44px; background:#fff; }
+.wm-controls :is(input,select,button):focus-visible,.wm-shell button:focus-visible { outline:3px solid #fff20c; outline-offset:2px; }
+.wm-list,.wm-recent { height:min(66vh,700px); min-height:330px; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-color:#aebaba transparent; }
+.wm-list h2,.wm-recent > div:first-child { position:sticky; top:-22px; z-index:1; background:#fff; padding:2px 0 14px; border-bottom:1px solid var(--wm-line); }
+.wm-recent > div:first-child { top:-22px; }
+.wm-work { gap:14px; }
+.wm-work .btn { white-space:nowrap; }
+@media(max-width:1100px) { .wm-controls { grid-template-columns:minmax(0,1fr) minmax(190px,1fr); } .wm-pills { grid-column:1 / -1; } }
+@media(max-width:800px) { .wm-shell { grid-template-columns:1fr; } .wm-kpis,.wm-summary,.wm-controls { grid-column:auto; } .wm-list,.wm-recent { height:min(60vh,600px); } }
+@media(max-width:600px) { .wm-controls { grid-template-columns:1fr; } .wm-pills { grid-column:auto; } .wm-controls .wm-search { width:100%; } .wm-list h2,.wm-recent > div:first-child { top:-16px; } }

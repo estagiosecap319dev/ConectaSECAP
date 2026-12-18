@@ -99,11 +99,12 @@
     selected = String(id);
     const i = items().find(x => String(x.r.id) === selected);
     if (!i) return;
+    render();
     window.sb.rpc('secap_mark_work_view', {p_record_id:selected}).then(({error:problem}) => {
       if (problem) { notify('Não foi possível registrar a consulta.'); return; }
       i.m.last_viewed_at = new Date().toISOString();
-      render();
-    });
+      if (tab === 'dashboard') render();
+    }).catch(() => notify('Não foi possível registrar a consulta.'));
   };
   window.monitorClose = function () { selected = ''; render(); };
   window.monitorGoToWork = function () {
@@ -112,7 +113,15 @@
   };
   window.monitorFilter = function (value) { filter = value; selected = ''; render(); };
   window.monitorSort = function (value) { sort = value; render(); };
-  window.monitorSearch = function (value) { search = value; render(); document.querySelector('.wm-search')?.focus(); };
+  window.monitorSearch = function (value) {
+    const input = document.activeElement;
+    const position = input?.selectionStart;
+    search = value;
+    render();
+    const next = document.querySelector('.wm-search');
+    next?.focus();
+    if (next && position !== null && position !== undefined) next.setSelectionRange(position,position);
+  };
   window.monitorDays = function (value) {
     const n = Math.min(365,Math.max(1,Number(value) || 15));
     localStorage.setItem(daysKey(),String(n)); render();
