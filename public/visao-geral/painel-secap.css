@@ -1,0 +1,52 @@
+/* Visão geral: hierarquia de trabalho com as cores institucionais do ConectaSECAP. */
+.content .overview-balanced{gap:18px}
+.content .overview-balanced .balanced-kpis{gap:10px}
+.content .overview-balanced .balanced-kpis .dkpi{
+  min-height:112px;padding:17px 18px!important;border:1px solid var(--borda)!important;
+  border-top:0!important;border-left:3px solid var(--marca-fundo)!important;
+  border-radius:4px!important;box-shadow:none!important;background:var(--superficie)!important
+}
+.content .overview-balanced .balanced-kpis .dkpi.cyan{border-left-color:#08739d!important}
+.content .overview-balanced .balanced-kpis .dkpi.green{border-left-color:#29815e!important}
+.content .overview-balanced .balanced-kpis .dkpi.orange{border-left-color:var(--destaque)!important}
+.overview-balanced .dkpi .dkpi-ico{width:38px;height:38px;border-radius:4px;background:var(--superficie-suave);color:var(--marca-fundo)}
+.overview-balanced .dkpi .dkpi-num{font-size:clamp(25px,2.4vw,32px)!important;font-weight:700!important;letter-spacing:-.03em}
+.overview-balanced .dkpi .dkpi-sub{color:var(--texto-suave)!important}
+.overview-balanced .panel,.overview-review-panel,.overview-finance-panel{
+  border-color:var(--borda)!important;border-radius:4px!important;box-shadow:none!important;background:var(--superficie)!important
+}
+.overview-balanced .panelhead,.overview-review-panel .panelhead,.overview-finance-panel .panelhead{
+  min-height:70px;padding:16px 20px!important;border-bottom-color:var(--borda)!important
+}
+.overview-balanced .panelhead h2,.overview-review-panel .panelhead h2,.overview-finance-panel .panelhead h2{
+  color:var(--texto)!important;font-size:16px!important;font-weight:700!important
+}
+.overview-balanced .panelhead small{color:var(--texto-suave)!important}
+.overview-balanced .balanced-main-grid{gap:18px;align-items:stretch}
+.overview-balanced .balanced-attention-item{padding:18px 20px;border-bottom-color:var(--borda)}
+.overview-balanced .balanced-attention-main .balanced-obra-link{font-size:14px!important;color:var(--link)!important}
+.overview-balanced .balanced-attention-project,.overview-balanced .balanced-attention-meta span{color:var(--texto-suave)}
+.overview-balanced .balanced-attention-meta strong{color:var(--texto)}
+.overview-balanced .balanced-attention-footer .btn{min-height:36px;padding:7px 12px}
+.overview-balanced .textbtn{color:var(--link);font-weight:600}
+.overview-balanced .textbtn:hover,.overview-balanced .balanced-obra-link:hover{text-decoration:underline}
+.overview-balanced :is(.textbtn,.balanced-obra-link,.btn):focus-visible,
+.overview-review-grid>button:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.overview-review-grid{gap:8px;padding:12px}
+.overview-review-grid>button{border-radius:4px;background:var(--superficie);border-color:var(--borda);padding:15px}
+.overview-review-grid>button:hover{border-color:var(--destaque);background:var(--superficie-suave)}
+.overview-review-grid strong{font-size:27px}
+.overview-balanced .balanced-deliveries li{border-bottom-color:var(--borda)}
+.overview-balanced .balanced-delivery-date{border-radius:4px;background:var(--superficie-suave);color:var(--texto)}
+html.modo-escuro .content .overview-balanced .balanced-kpis .dkpi{background:var(--superficie)!important;border-color:var(--borda)!important;border-left-color:var(--destaque)!important}
+html.modo-escuro .overview-review-grid>button{background:var(--superficie);color:var(--texto);border-color:var(--borda)}
+html.modo-escuro .overview-review-grid>button:hover{background:var(--superficie-suave)}
+@media(max-width:700px){
+  .content .overview-balanced{gap:14px}
+  .content .overview-balanced .balanced-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .content .overview-balanced .balanced-kpis .dkpi{grid-template-columns:1fr!important;min-height:110px;padding:13px!important}
+  .overview-balanced .dkpi .dkpi-ico{display:none}
+  .overview-balanced .dkpi :is(.dkpi-label,.dkpi-num,.dkpi-sub){grid-column:1!important}
+  .overview-balanced .balanced-attention-item{padding:16px}
+}
+@media(max-width:380px){.content .overview-balanced .balanced-kpis{grid-template-columns:1fr}}
