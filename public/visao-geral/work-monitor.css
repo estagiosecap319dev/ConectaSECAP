@@ -68,10 +68,16 @@
 .wm-summary p { color:#d9e7eb; }
 .wm-summary .btn { background:#fff; color:var(--wm-blue); }
 .wm-summary .btn.primary { background:var(--wm-orange); color:#fff; }
+.wm-shell .wm-summary h2 { color:#fff; }
+.wm-shell .wm-summary p { color:#d9e7eb; }
+.wm-shell .wm-summary .btn.primary { background:#f36e22; border-color:#f36e22; color:#fff; }
+.wm-shell .wm-summary .btn.primary:hover { background:#c84e0b; border-color:#c84e0b; }
 .wm-controls { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(220px,1.2fr) minmax(155px,.7fr); gap:12px; }
 .wm-pills { margin:0; }
 .wm-pills button { border-color:var(--wm-line); background:#fff; }
 .wm-pills button:hover { border-color:var(--wm-orange); color:#c84e0b; }
+.wm-shell .wm-pills button.active { background:#003856; border-color:#003856; color:#fff; }
+.wm-shell .wm-pills button.active:hover { background:#00527d; border-color:#00527d; color:#fff; }
 .wm-controls label { white-space:nowrap; }
 .wm-controls .wm-search { width:100%; min-width:0; max-width:none; min-height:44px; padding:10px 12px 10px 40px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23003856' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 12px center; }
 .wm-controls select { min-height:44px; background:#fff; }
