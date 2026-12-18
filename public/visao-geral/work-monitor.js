@@ -1,7 +1,7 @@
 /* Central individual de acompanhamento. Dados de consulta e atividade vêm do Supabase. */
 (function () {
   'use strict';
-  let snapshot = null, loading = false, error = '', filter = 'unchecked', sort = 'idle';
+  let snapshot = null, loading = false, error = '', filter = 'all', sort = 'idle';
   let search = '', selected = '', activityLimit = 40, generation = 0;
   const checking = new Set();
   let editors = {data:null, loading:false, error:'', at:0};
@@ -84,10 +84,6 @@
     if (typeof openEditorChanges === 'function' && data.actor) openEditorChanges(data);
     else go('history');
   };
-  function status(i) {
-    if (i.editChecked) return '<span class="wm-tag success">Check registrado</span>';
-    return '<span class="wm-tag warning">Sem check</span>';
-  }
   function consultation(i) {
     const n = age(i.lastView);
     return n <= 7 ? '<span class="wm-tag success">Consulta recente</span>' :
@@ -116,16 +112,16 @@
       '</h3><div class="wm-card-stale"><strong>' + (lastMine ? 'Há ' + daysWithoutEdit + (daysWithoutEdit === 1 ? ' dia' : ' dias') + ' sem sua edição' : '0 dias · sem edição registrada') +
       '</strong><small>' + safe(editNote) + '</small></div><div class="wm-card-progress"><div><span>Progresso físico</span><strong>' + progress.percent +
       '%</strong></div><div class="wm-card-track" role="progressbar" aria-label="Informações preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress.percent + '"><span style="width:' + progress.percent + '%"></span></div><small>' + progress.filled + ' de ' + progress.total + ' informações preenchidas</small></div>' +
-      '<div class="wm-card-foot"><span><b>' + safe(owner || 'Sem responsável') + '</b><small>' + safe(i.p.name) + '</small></span>' + status(i) + '</div>' +
-      '<div class="wm-work-actions"><button type="button" class="wm-edit-check' + (i.editChecked ? ' is-checked' : '') + '" onclick="monitorCheckDialog(' + id + ')">' + icon('check') + (i.editChecked ? 'Check registrado' : 'Marcar check') + '</button><button class="btn primary" type="button" onclick="monitorOpen(' + id + ')">Acompanhar</button></div></article>';
+      '<div class="wm-card-foot"><span><b>' + safe(owner || 'Sem responsável') + '</b><small>' + safe(i.p.name) + '</small></span></div>' +
+      '<div class="wm-work-actions"><button type="button" class="wm-edit-check' + (i.editChecked ? ' is-checked' : '') + '" onclick="monitorCheckDialog(' + id + ')">' + icon('check') + (i.editChecked ? 'Check registrado' : 'Registrar sem alteração') + '</button><button class="btn primary" type="button" onclick="monitorOpen(' + id + ')">Acompanhar</button></div></article>';
   }
   function detail(i) {
     const events = activity().filter(e => String(e.record_id) === String(i.r.id)).slice(0,8);
     return '<div class="wm-shade" onclick="monitorClose()"></div><aside class="wm-detail" role="dialog" aria-modal="true" aria-label="Acompanhamento da obra"><button class="iconbtn wm-close" onclick="monitorClose()" aria-label="Fechar">' + icon('close') +
       '</button><small>' + safe(i.p.name) + '</small><h2>' + safe(recordTitle(i.r,i.p)) + '</h2><p>' + safe(val(i.r,i.p,'agency') || i.r.orgao || 'Órgão não informado') +
-      '</p><div class="wm-tags">' + status(i) + consultation(i) + '</div><dl><dt>Situação atual</dt><dd>' + safe(typeof workSituation === 'function' ? workSituation(i.r,i.p) : val(i.r,i.p,'status')) +
+      '</p><div class="wm-tags">' + consultation(i) + '</div><dl><dt>Situação atual</dt><dd>' + safe(typeof workSituation === 'function' ? workSituation(i.r,i.p) : val(i.r,i.p,'status')) +
       '</dd><dt>Última consulta</dt><dd>' + safe(when(i.lastView)) + '</dd><dt>Última atualização</dt><dd>' + safe(when(i.m.updated_at)) +
-      '</dd></dl><h3>Acompanhamento</h3><p>' + (i.editChecked ? 'Check registrado em ' + safe(when(i.m.edit_checked_at)) + '.' : 'Esta obra ainda está sem check nesta conta.') + '</p>' +
+      '</dd></dl><h3>Acompanhamento</h3><p>Consulte as informações e atividades desta obra para acompanhar seu andamento.</p>' +
       '<h3>Histórico de atividades</h3>' + (events.length ? '<ul class="wm-activity">' + events.map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
       '<button class="btn primary" onclick="monitorGoToWork()">Abrir obra no sistema</button></aside>';
   }
@@ -152,34 +148,35 @@
     const i = items().find(x => String(x.r.id) === String(id));
     if (!i) return;
     const checked = i.editChecked;
-    modal(checked ? 'Check registrado' : 'Marcar check da obra',
+    modal(checked ? 'Acompanhamento registrado' : 'Registrar acompanhamento sem alteração',
       '<p><strong>' + safe(recordTitle(i.r,i.p)) + '</strong></p>' +
-      (checked ? '<p>Check registrado em ' + safe(when(i.m.edit_checked_at)) + '.</p><p><strong>Justificativa:</strong> ' + safe(i.m.edit_check_reason || 'Não informada') + '</p><p>Você pode remover o check para devolver a obra à lista Sem check.</p>' :
-      '<p>Confirme o acompanhamento desta obra. Ela sairá da lista Sem check na sua visualização.</p><div class="field"><label for="monitorCheckReason">Justificativa (opcional)</label><textarea id="monitorCheckReason" rows="4" maxlength="1000" placeholder="Por que você está marcando este check?"></textarea></div>'),
-      '<button class="btn" type="button" onclick="closeModal()">Cancelar</button><button class="btn primary" type="button" onclick="monitorSetEditCheck(' + JSON.stringify(String(id)).replace(/"/g,'&quot;') + ',' + !checked + ')">' + (checked ? 'Remover check' : 'Confirmar check') + '</button>');
+      (checked ? '<p>Registrado em ' + safe(when(i.m.edit_checked_at)) + '.</p><p><strong>Motivo:</strong> ' + safe(i.m.edit_check_reason || 'Não informado') + '</p><p>Você pode remover este registro se precisar corrigi-lo.</p>' :
+      '<p>Explique por que não foi necessário alterar as informações desta obra.</p><div class="field"><label for="monitorCheckReason">Motivo</label><textarea id="monitorCheckReason" rows="4" maxlength="1000" required placeholder="Descreva o motivo da ausência de alteração"></textarea></div>'),
+      '<button class="btn" type="button" onclick="closeModal()">Cancelar</button><button class="btn primary" type="button" onclick="monitorSetEditCheck(' + JSON.stringify(String(id)).replace(/"/g,'&quot;') + ',' + !checked + ')">' + (checked ? 'Remover registro' : 'Registrar acompanhamento') + '</button>');
   };
   window.monitorSetEditCheck = async function (id, checked) {
     id = String(id);
     if (checking.has(id)) return;
     const i = items().find(x => String(x.r.id) === id);
     if (!i) return;
+    const reason = checked ? String(document.getElementById('monitorCheckReason')?.value || '').trim() : '';
+    if (checked && !reason) { notify('Informe por que não houve alteração.', 'error'); document.getElementById('monitorCheckReason')?.focus(); return; }
     checking.add(id);
     const actionButton = document.activeElement;
     actionButton?.classList.add('is-saving');
     if (actionButton?.tagName === 'BUTTON') actionButton.disabled = true;
     try {
-      const reason = checked ? String(document.getElementById('monitorCheckReason')?.value || '').trim() : '';
       const {data, error:problem} = await window.sb.rpc('secap_set_work_check', {p_record_id:id, p_checked:checked, p_justification:reason});
       if (problem) throw problem;
       i.m.edit_checked_at = checked ? data || new Date().toISOString() : null;
       i.m.edit_check_reason = checked ? reason : null;
       snapshot.data.activities.unshift({record_id:id, record_name:recordTitle(i.r,i.p), at:new Date().toISOString(),
-        who:me()?.name || 'Usuário', action:checked ? 'Marcou check de acompanhamento' : 'Removeu check de acompanhamento',
-        field_name:'Check do acompanhamento', after_value:checked ? {justification:reason} : null});
+        who:me()?.name || 'Usuário', action:checked ? 'Registrou acompanhamento sem alteração' : 'Removeu registro de acompanhamento',
+        field_name:'Acompanhamento', after_value:checked ? {justification:reason} : null});
       closeModal();
-      notify(checked ? 'Check registrado. A obra saiu da lista Sem check.' : 'Check removido.');
+      notify(checked ? 'Acompanhamento registrado.' : 'Registro removido.');
     } catch (problem) {
-      notify('Não foi possível salvar o check.', 'error');
+      notify('Não foi possível salvar o acompanhamento.', 'error');
     } finally {
       checking.delete(id);
       actionButton?.classList.remove('is-saving');
@@ -208,7 +205,7 @@
   };
   window.monitorMore = function () { activityLimit = Math.min(200,activityLimit + 40); snapshot = null; load(); render(); };
   function reportItems() {
-    return items().filter(i => !i.editChecked).sort((a,b) => daysSinceMyEdit(b)-daysSinceMyEdit(a));
+    return items().sort((a,b) => daysSinceMyEdit(b)-daysSinceMyEdit(a));
   }
   function reasons(i) {
     return ['Situação: ' + (typeof workSituation === 'function' ? workSituation(i.r,i.p) : val(i.r,i.p,'status') || 'Não informada'),
@@ -216,7 +213,7 @@
   }
   window.monitorCopy = async function () {
     const list = reportItems();
-    const lines = ['Obras sem check', new Date().toLocaleDateString('pt-BR'),
+    const lines = ['Obras em acompanhamento', new Date().toLocaleDateString('pt-BR'),
       'Total: ' + list.length, ''].concat(list.map(i => '• ' + recordTitle(i.r,i.p) + ' — ' + i.p.name +
         '\n  ' + reasons(i).join('; ')));
     try {
@@ -235,7 +232,7 @@
     const rows = list.map((i,n) => '<tr><td>' + (n+1) + '</td><td>' + safe(recordTitle(i.r,i.p)) +
       '</td><td>' + safe(i.p.name) + '</td><td>' + safe(when(i.lastView)) +
       '</td><td>' + safe(when(i.m.updated_at)) + '</td><td>' + safe(reasons(i).join('; ')) + '</td></tr>').join('');
-    page.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Obras sem check</title><style>body{font:12px Arial;color:#003856;margin:24px}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccdce4;padding:8px;text-align:left;vertical-align:top}th{background:#edf4f7}tr{page-break-inside:avoid}@page{size:landscape;margin:12mm}</style></head><body><h1>Obras sem check</h1><p>' +
+    page.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Obras em acompanhamento</title><style>body{font:12px Arial;color:#003856;margin:24px}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccdce4;padding:8px;text-align:left;vertical-align:top}th{background:#edf4f7}tr{page-break-inside:avoid}@page{size:landscape;margin:12mm}</style></head><body><h1>Obras em acompanhamento</h1><p>' +
       list.length + ' obra(s) · ' + safe(new Date().toLocaleString('pt-BR')) + '</p><table><thead><tr><th>#</th><th>Obra</th><th>Projeto</th><th>Última consulta</th><th>Última atualização</th><th>Situação e tempo</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>');
     page.document.close(); page.focus(); setTimeout(() => page.print(),300);
   };
@@ -247,22 +244,22 @@
         '</p>' + (error ? '<button class="btn" onclick="monitorRetry()">Tentar novamente</button>' : '') + '</section>';
     }
     const all = items(), events = activity();
-    const unchecked = all.filter(i => !i.editChecked), checked = all.filter(i => i.editChecked), recent = all.filter(i => i.recent);
-    let shown = all.filter(i => filter === 'unchecked' ? !i.editChecked : filter === 'checked' ? i.editChecked : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : true)
+    const incomplete = all.filter(i => fieldProgress(i).percent < 100), stale = all.filter(i => i.unviewed), recent = all.filter(i => i.recent);
+    let shown = all.filter(i => filter === 'incomplete' ? fieldProgress(i).percent < 100 : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : true)
       .filter(i => !search || [recordTitle(i.r,i.p),i.p.name,val(i.r,i.p,'agency')].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
     shown.sort((a,b) => sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : daysSinceMyEdit(b)-daysSinceMyEdit(a));
-    const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['unchecked','Sem check',unchecked.length,'Aguardando sua confirmação'],
-      ['checked','Com check',checked.length,'Acompanhamento confirmado'],['recent','Atualizadas nos últimos 7 dias',recent.length,'Por qualquer usuário']];
+    const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['incomplete','Informações incompletas',incomplete.length,'Campos ainda sem preenchimento'],
+      ['stale','Sem consulta recente',stale.length,'Prazo definido no filtro'],['recent','Atualizadas nos últimos 7 dias',recent.length,'Por qualquer usuário']];
     if (isSysAdmin()) {
       if (editors.key !== key()) editors = {data:null, loading:false, error:'', at:0, key:key()};
       setTimeout(loadEditors, 0);
     }
-    return head('PORTAL SECAP','Acompanhamento','Situação das suas obras, checks e atividades recentes.') +
+    return head('PORTAL SECAP','Acompanhamento','Situação das suas obras e atividades recentes.') +
       '<div class="wm-shell"><section class="wm-kpis" aria-label="Indicadores">' + kpis.map(k => '<button type="button" class="wm-kpi" onclick="monitorFilter(\'' + k[0] + '\')"><small>' + k[1] + '</small><strong>' + k[2] + '</strong><span>' + k[3] + '</span></button>').join('') +
-      '</section><section class="wm-summary"><div><h2>Obras sem check</h2><p>' + unchecked.length + ' obra(s) aguardando sua confirmação de acompanhamento.</p></div><div class="wm-summary-actions"><button class="btn" onclick="monitorPrint()">Imprimir</button><button class="btn" onclick="monitorCopy()">Copiar</button><button class="btn primary" onclick="monitorFilter(\'unchecked\')">Ver obras sem check</button></div></section>' +
-      '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['all','Todas'],['unchecked','Sem check'],['checked','Com check'],['stale','Sem consulta recente'],['recent','Atualizadas recentemente']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
+      '</section><section class="wm-summary"><div><h2>Obras em acompanhamento</h2><p>' + all.length + ' obra(s) vinculada(s) à sua conta. Consulte as informações e atividades para acompanhar o andamento.</p></div><div class="wm-summary-actions"><button class="btn" onclick="monitorPrint()">Imprimir</button><button class="btn" onclick="monitorCopy()">Copiar</button><button class="btn primary" onclick="monitorFilter(\'all\')">Ver todas as obras</button></div></section>' +
+      '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['all','Todas'],['incomplete','Informações incompletas'],['stale','Sem consulta recente'],['recent','Atualizadas recentemente']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
       '</div><label>Prazo sem consulta <input type="number" min="1" max="365" value="' + daysLimit() + '" onchange="monitorDays(this.value)"> dias</label><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="idle"' + (sort==='idle'?' selected':'') + '>Mais dias sem minha edição</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
-      '<section class="wm-list"><h2>' + (filter === 'unchecked' ? 'Obras pendentes' : filter === 'checked' ? 'Obras com check' : 'Monitoramento das obras') + ' <small>' + shown.length + '</small></h2><div class="wm-card-grid">' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</div></section>' +
+      '<section class="wm-list"><h2>' + (filter === 'incomplete' ? 'Obras com informações incompletas' : filter === 'stale' ? 'Obras sem consulta recente' : filter === 'recent' ? 'Obras atualizadas recentemente' : 'Todas as obras') + ' <small>' + shown.length + '</small></h2><div class="wm-card-grid">' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</div></section>' +
       '<section class="wm-recent"><div><h2>Atividades recentes</h2><p>Alterações e observações nas obras vinculadas</p></div>' + (events.length ? '<ul class="wm-activity">' + events.slice(0,activityLimit).map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
       (activityLimit < 200 && events.length >= activityLimit ? '<button class="btn" onclick="monitorMore()">Ver mais atividades</button>' : '') + '</section>' +
       (isSysAdmin() ? '<section class="wm-editors"><div class="wm-editors-title"><div><h2>Quem alterou recentemente</h2><p>Usuários e obras alteradas nos últimos 30 dias</p></div><button class="textbtn" onclick="go(\'history\')">Ver auditoria</button></div><div id="wmEditors">' + editorsBody() + '</div></section>' : '') + '</div>' +
