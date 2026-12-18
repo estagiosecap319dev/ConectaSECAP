@@ -93,18 +93,30 @@
       n <= 15 ? '<span class="wm-tag warning">Atenção · ' + n + ' dias</span>' :
       '<span class="wm-tag danger">Precisa revisar' + (Number.isFinite(n) ? ' · ' + n + ' dias' : '') + '</span>';
   }
+  function fieldProgress(i) {
+    const fields = (i.p.fields || []).filter(f => f && f.id && f.type !== 'section' && f.type !== 'divider');
+    const filled = fields.filter(f => {
+      const value = i.r[f.id];
+      return Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && String(value).trim() !== '';
+    }).length;
+    return {filled, total:fields.length, percent:fields.length ? Math.round(filled * 100 / fields.length) : 0};
+  }
   function row(i) {
     const stage = typeof workSituation === 'function' ? workSituation(i.r,i.p) : String(val(i.r,i.p,'status') || 'Não informada');
     const lastMine = i.m.last_my_edit_at;
     const daysWithoutEdit = age(lastMine || i.m.created_at);
     const severity = !Number.isFinite(daysWithoutEdit) ? 'unknown' : daysWithoutEdit >= 30 ? 'critical' : daysWithoutEdit >= 7 ? 'attention' : 'recent';
     const editNote = lastMine ? 'Sua última edição: ' + when(lastMine) : 'Nenhuma edição sua registrada';
-    return '<article class="wm-work wm-work-' + severity + '"><div class="wm-idle" title="Dias desde sua última edição nesta obra"><strong>' +
-      (Number.isFinite(daysWithoutEdit) ? daysWithoutEdit : '—') + '</strong><span>DIAS SEM SUA EDIÇÃO</span></div><div class="wm-work-main"><small>' + safe(i.p.name) +
-      '</small><h3>' + safe(recordTitle(i.r,i.p)) + '</h3><p>Situação: <strong>' + safe(stage) +
-      '</strong></p><div class="wm-work-meta"><span>' + safe(editNote) + '</span>' +
-      '</div></div><div class="wm-work-actions"><button type="button" class="wm-edit-check' + (i.editChecked ? ' is-checked' : '') + '" onclick="monitorCheckDialog(' + JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">' + icon('check') + (i.editChecked ? 'Check registrado' : 'Marcar check') + '</button><button class="btn primary" type="button" onclick="monitorOpen(' +
-      JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></div></article>';
+    const progress = fieldProgress(i);
+    const owner = typeof workCardNames === 'function' ? workCardNames(i.r,i.p).join(', ') : String(i.r.responsavel || '');
+    const id = JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;');
+    return '<article class="wm-work wm-work-' + severity + '"><div class="wm-card-top"><small>' + safe(val(i.r,i.p,'agency') || i.r.orgao || i.p.name) +
+      '</small><span class="wm-card-status">' + safe(stage) + '</span></div><h3>' + safe(recordTitle(i.r,i.p)) +
+      '</h3><div class="wm-card-stale"><strong>' + (Number.isFinite(daysWithoutEdit) ? 'Há ' + daysWithoutEdit + (daysWithoutEdit === 1 ? ' dia' : ' dias') + ' sem sua edição' : 'Sem edição registrada') +
+      '</strong><small>' + safe(editNote) + '</small></div><div class="wm-card-progress"><div><span>Progresso físico</span><strong>' + progress.percent +
+      '%</strong></div><div class="wm-card-track" role="progressbar" aria-label="Informações preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress.percent + '"><span style="width:' + progress.percent + '%"></span></div><small>' + progress.filled + ' de ' + progress.total + ' informações preenchidas</small></div>' +
+      '<div class="wm-card-foot"><span><b>' + safe(owner || 'Sem responsável') + '</b><small>' + safe(i.p.name) + '</small></span>' + status(i) + '</div>' +
+      '<div class="wm-work-actions"><button type="button" class="wm-edit-check' + (i.editChecked ? ' is-checked' : '') + '" onclick="monitorCheckDialog(' + id + ')">' + icon('check') + (i.editChecked ? 'Check registrado' : 'Marcar check') + '</button><button class="btn primary" type="button" onclick="monitorOpen(' + id + ')">Acompanhar</button></div></article>';
   }
   function detail(i) {
     const events = activity().filter(e => String(e.record_id) === String(i.r.id)).slice(0,8);
@@ -249,7 +261,7 @@
       '</section><section class="wm-summary"><div><h2>Obras sem check</h2><p>' + unchecked.length + ' obra(s) aguardando sua confirmação de acompanhamento.</p></div><div class="wm-summary-actions"><button class="btn" onclick="monitorPrint()">Imprimir</button><button class="btn" onclick="monitorCopy()">Copiar</button><button class="btn primary" onclick="monitorFilter(\'unchecked\')">Ver obras sem check</button></div></section>' +
       '<section class="wm-controls"><div class="wm-pills" aria-label="Filtrar obras">' + [['all','Todas'],['unchecked','Sem check'],['checked','Com check'],['stale','Sem consulta recente'],['recent','Atualizadas recentemente']].map(x => '<button class="' + (filter===x[0]?'active':'') + '" onclick="monitorFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
       '</div><label>Prazo sem consulta <input type="number" min="1" max="365" value="' + daysLimit() + '" onchange="monitorDays(this.value)"> dias</label><input class="wm-search" type="search" aria-label="Buscar obra" placeholder="Buscar obra ou órgão" value="' + safe(search) + '" oninput="monitorSearch(this.value)"><select aria-label="Ordenar obras" onchange="monitorSort(this.value)"><option value="idle"' + (sort==='idle'?' selected':'') + '>Mais dias sem minha edição</option><option value="unviewed"' + (sort==='unviewed'?' selected':'') + '>Tempo sem consulta</option><option value="updated"' + (sort==='updated'?' selected':'') + '>Atualização recente</option></select></section>' +
-      '<section class="wm-list"><h2>' + (filter === 'unchecked' ? 'Obras sem check' : filter === 'checked' ? 'Obras com check' : 'Monitoramento das obras') + ' <small>' + shown.length + '</small></h2>' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</section>' +
+      '<section class="wm-list"><h2>' + (filter === 'unchecked' ? 'Obras pendentes' : filter === 'checked' ? 'Obras com check' : 'Monitoramento das obras') + ' <small>' + shown.length + '</small></h2><div class="wm-card-grid">' + (shown.length ? shown.map(row).join('') : '<p>Nenhuma obra para este filtro.</p>') + '</div></section>' +
       '<section class="wm-recent"><div><h2>Atividades recentes</h2><p>Alterações e observações nas obras vinculadas</p></div>' + (events.length ? '<ul class="wm-activity">' + events.slice(0,activityLimit).map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
       (activityLimit < 200 && events.length >= activityLimit ? '<button class="btn" onclick="monitorMore()">Ver mais atividades</button>' : '') + '</section>' +
       (isSysAdmin() ? '<section class="wm-editors"><div class="wm-editors-title"><div><h2>Quem alterou recentemente</h2><p>Usuários e obras alteradas nos últimos 30 dias</p></div><button class="textbtn" onclick="go(\'history\')">Ver auditoria</button></div><div id="wmEditors">' + editorsBody() + '</div></section>' : '') + '</div>' +
