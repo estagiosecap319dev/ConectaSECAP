@@ -3,6 +3,7 @@
   'use strict';
   let snapshot = null, loading = false, error = '', filter = 'pending', sort = 'idle';
   let search = '', selected = '', activityLimit = 40, generation = 0;
+  const checking = new Set();
   const DAY = 86400000;
   const key = () => String(window.SECAP_ACTOR_ID || session || '');
   const age = value => value ? Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / DAY)) : Infinity;
@@ -51,7 +52,7 @@
       const recent = age(m.last_edit_at) <= 7;
       const unviewed = age(lastView) > daysLimit();
       const changedByOther = !!m.last_other_at && (!lastView || new Date(m.last_other_at) > new Date(lastView));
-      return {p,r,m,pending,lastView,recent,unviewed,changedByOther,
+      return {p,r,m,pending,editChecked:!!m.edit_checked_at,lastView,recent,unviewed,changedByOther,
         priority:pending.length * 4 + (changedByOther ? 3 : 0) + (unviewed ? 2 : 0)};
     }).filter(Boolean));
   }
@@ -60,6 +61,7 @@
     return (d.activities || []).concat(d.comments || []).sort((a,b) => new Date(b.at)-new Date(a.at));
   }
   function status(i) {
+    if (i.editChecked) return '<span class="wm-tag success">Edição marcada</span>';
     if (i.pending.length) return '<span class="wm-tag danger">Pendente de edição</span>';
     return '<span class="wm-tag success">Sem pendência de edição</span>';
   }
@@ -79,8 +81,9 @@
       (Number.isFinite(daysWithoutEdit) ? daysWithoutEdit : '—') + '</strong><span>DIAS SEM SUA EDIÇÃO</span></div><div class="wm-work-main"><small>' + safe(i.p.name) +
       '</small><h3>' + safe(recordTitle(i.r,i.p)) + '</h3><p>Situação: <strong>' + safe(stage) +
       '</strong></p><div class="wm-work-meta"><span>' + safe(editNote) + '</span>' + (i.pending.length ? '<span>' + i.pending.length + (i.pending.length === 1 ? ' pendência' : ' pendências') + '</span>' : '') +
-      '</div></div><button class="btn primary" type="button" onclick="monitorOpen(' +
-      JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></article>';
+      '</div></div><div class="wm-work-actions"><label class="wm-edit-check"><input type="checkbox" ' + (i.editChecked ? 'checked ' : '') +
+      'aria-label="Marcar edição de ' + safe(recordTitle(i.r,i.p)) + '" onchange="monitorSetEditCheck(' + JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ',this.checked)"><span>Edição marcada</span></label><button class="btn primary" type="button" onclick="monitorOpen(' +
+      JSON.stringify(String(i.r.id)).replace(/"/g,'&quot;') + ')">Acompanhar</button></div></article>';
   }
   function detail(i) {
     const events = activity().filter(e => String(e.record_id) === String(i.r.id)).slice(0,8);
@@ -88,7 +91,7 @@
       '</button><small>' + safe(i.p.name) + '</small><h2>' + safe(recordTitle(i.r,i.p)) + '</h2><p>' + safe(val(i.r,i.p,'agency') || i.r.orgao || 'Órgão não informado') +
       '</p><div class="wm-tags">' + status(i) + consultation(i) + '</div><dl><dt>Situação atual</dt><dd>' + safe(typeof workSituation === 'function' ? workSituation(i.r,i.p) : val(i.r,i.p,'status')) +
       '</dd><dt>Última consulta</dt><dd>' + safe(when(i.lastView)) + '</dd><dt>Última atualização</dt><dd>' + safe(when(i.m.updated_at)) +
-      '</dd></dl><h3>Pendências</h3>' + (i.pending.length ? '<ul>' + i.pending.map(p => '<li>' + safe(p) + '</li>').join('') + '</ul>' : '<p>Nenhuma pendência identificada.</p>') +
+      '</dd></dl><h3>Pendências nos dados</h3>' + (i.pending.length ? '<ul>' + i.pending.map(p => '<li>' + safe(p) + '</li>').join('') + '</ul>' : '<p>Nenhuma pendência identificada.</p>') +
       '<h3>Histórico de atividades</h3>' + (events.length ? '<ul class="wm-activity">' + events.map(eventRow).join('') + '</ul>' : '<p>Sem atividades registradas.</p>') +
       '<button class="btn primary" onclick="monitorGoToWork()">Abrir obra no sistema</button></aside>';
   }
@@ -110,6 +113,24 @@
     }).catch(() => notify('Não foi possível registrar a consulta.'));
   };
   window.monitorClose = function () { selected = ''; render(); };
+  window.monitorSetEditCheck = async function (id, checked) {
+    id = String(id);
+    if (checking.has(id)) return;
+    const i = items().find(x => String(x.r.id) === id);
+    if (!i) return;
+    checking.add(id);
+    try {
+      const {data, error:problem} = await window.sb.rpc('secap_set_work_edit_check', {p_record_id:id, p_checked:checked});
+      if (problem) throw problem;
+      i.m.edit_checked_at = checked ? data || new Date().toISOString() : null;
+      notify(checked ? 'Edição marcada. A obra saiu das pendências.' : 'Marcação de edição removida.');
+    } catch (problem) {
+      notify('Não foi possível salvar a marcação da edição.', 'error');
+    } finally {
+      checking.delete(id);
+      render();
+    }
+  };
   window.monitorGoToWork = function () {
     const i = items().find(x => String(x.r.id) === selected);
     if (i) { selected = ''; editRecord(i.p.id,i.r.id); }
@@ -131,7 +152,7 @@
   };
   window.monitorMore = function () { activityLimit = Math.min(200,activityLimit + 40); snapshot = null; load(); render(); };
   function reportItems() {
-    return items().filter(i => i.pending.length > 0).sort((a,b) => b.priority-a.priority);
+    return items().filter(i => i.pending.length > 0 && !i.editChecked).sort((a,b) => b.priority-a.priority);
   }
   function reasons(i) {
     return i.pending.concat(i.unviewed ? ['Sem consulta há ' + (Number.isFinite(age(i.lastView)) ? age(i.lastView) + ' dias' : 'tempo não registrado')] : [],
@@ -170,8 +191,8 @@
         '</p>' + (error ? '<button class="btn" onclick="monitorRetry()">Tentar novamente</button>' : '') + '</section>';
     }
     const all = items(), events = activity(), stale = all.filter(i => i.unviewed);
-    const pending = all.filter(i => i.pending.length), recent = all.filter(i => i.recent);
-    let shown = all.filter(i => filter === 'pending' ? i.pending.length : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : filter === 'priority' ? i.priority > 0 : true)
+    const pending = all.filter(i => i.pending.length && !i.editChecked), recent = all.filter(i => i.recent);
+    let shown = all.filter(i => filter === 'pending' ? i.pending.length && !i.editChecked : filter === 'stale' ? i.unviewed : filter === 'recent' ? i.recent : filter === 'priority' ? i.priority > 0 && !i.editChecked : true)
       .filter(i => !search || [recordTitle(i.r,i.p),i.p.name,val(i.r,i.p,'agency')].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
     shown.sort((a,b) => sort === 'idle' ? age(b.m.last_my_edit_at || b.m.created_at)-age(a.m.last_my_edit_at || a.m.created_at) : sort === 'unviewed' ? age(b.lastView)-age(a.lastView) : sort === 'updated' ? new Date(b.m.updated_at)-new Date(a.m.updated_at) : b.priority-a.priority || age(b.lastView)-age(a.lastView));
     const kpis = [['all','Minhas obras',all.length,'Obras vinculadas'],['pending','Pendentes de edição',pending.length,'Campos e dados para revisão'],
